@@ -35,6 +35,11 @@ export default async function Page({params}:Props){
   const {slug}=await params;
   const {page,route}=resolve(slug);
   if(route==='/locations')permanentRedirect('/preorder');
+  // Keep the catalogue accessible if the account service is unavailable.
+  const session=await coffeeOrigin(await headers())
+    .then(origin=>origin?getExactOidcServerSessionRead():null)
+    .catch(()=>null);
+  const signedIn=session?.status==='ready';
   if(route==='/menu'||route==='/preorder'){
     const pickup=route==='/preorder';
     const home=pageData['/'].children;
@@ -53,11 +58,11 @@ export default async function Page({params}:Props){
         </div>
       </header>
       {pickup?<Locations photos/>:<Menu slug={slug?.[1]}/>}
-    </main>{footer&&renderCoffeeNode(footer,'menu-footer')}<Navigation/></>;
+    </main>{footer&&renderCoffeeNode(footer,'menu-footer')}<Navigation signedIn={signedIn}/></>;
   }
   const notice=notices[route];
   const basket=route==='/cart'||route==='/checkout';
-  const signedOut=basket&&coffeeCommerceEnabled()&&await coffeeOrigin(await headers())&&(await getExactOidcServerSessionRead())?.status==='signed_out';
+  const signedOut=basket&&coffeeCommerceEnabled()&&session?.status==='signed_out';
   const content=signedOut?<section className="intro">
     <p>Sign in with your CRAYS account to view your cart.</p>
     <a href={'/account?returnTo='+encodeURIComponent(route)}>Sign in</a>
@@ -70,9 +75,9 @@ export default async function Page({params}:Props){
         <a href="https://member.crays.world/personal/club#payments" referrerPolicy="no-referrer">Orders &amp; invoices in CRAYS Member</a>
         <a href="/cart">View cart</a></>:route==='/contact'?<a href="mailto:info@crays.coffee">info@crays.coffee</a>:<a href="/account">My account</a>}
       <a href="/menu">View menu</a></section>:null;
-  if(!page.children.length)return <><main className="fc-panel"><h1>{page.title.split(' |')[0]}</h1>{content}</main><Navigation/></>;
+  if(!page.children.length)return <><main className="fc-panel"><h1>{page.title.split(' |')[0]}</h1>{content}</main><Navigation signedIn={signedIn}/></>;
   return <>{page.children.map((node,index)=>
     typeof node!=='string'&&node.tag==='main'&&content?
-    <main key={index} className="fc-panel">{content}{node.children.map((n,i)=>renderCoffeeNode(n,String(i)))}</main>
-    :renderCoffeeNode(node,String(index)))}</>;
+    <main key={index} className="fc-panel">{content}{node.children.map((n,i)=>renderCoffeeNode(n,String(i),signedIn))}</main>
+    :renderCoffeeNode(node,String(index),signedIn))}</>;
 }

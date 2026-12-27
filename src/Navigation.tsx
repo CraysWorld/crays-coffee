@@ -2,9 +2,9 @@
 import {usePathname} from 'next/navigation';
 import {useEffect, useRef, useState} from 'react';
 import {shop} from './member';
-import {Menu, UserRound, ShoppingBag, X, Coffee, UsersRound, MessagesSquare, Milk, Snowflake} from 'lucide-react';
+import {Menu, UserRoundCheck, UserRound, ShoppingBag, X, Coffee, UsersRound, MessagesSquare, Milk, Snowflake} from 'lucide-react';
 
-export function Navigation(){
+export function Navigation({signedIn}:{signedIn:boolean}){
   const path=usePathname();
   const account=['/menu','/cart','/preorder','/checkout','/account/orders'].includes(path)?'/account?returnTo='+encodeURIComponent(path):'/account';
   const [open,setOpen]=useState(false);
@@ -57,7 +57,11 @@ export function Navigation(){
       </div>
       {path==="/preorder"?<a href="/">Home</a>:<a href="/menu">Menu</a>}
       {path==="/"&&<a className="desktop-locations" href="#locations">Locations</a>}
-      <a href={account} aria-label="Account"><UserRound size={20}/><span>Account</span></a>
+      <a href={account} aria-label={signedIn?"Account, signed in":"Account"}
+         title={signedIn?"Signed in to CRAYS":"Account"}>
+        {signedIn?<UserRoundCheck size={22} color="#ffe12b"/>:<UserRound size={20}/>}
+        <span>{signedIn?"Signed in":"Account"}</span>
+      </a>
       <a href={shop.cart} aria-label="Coffee cart"><ShoppingBag size={20}/></a>
       {path==="/"&&<a className="desktop-order" href={shop.menu}>Order Now</a>}
       {path==="/preorder"?<a href="/menu">View menu</a>:<a href="/preorder">Pickup</a>}

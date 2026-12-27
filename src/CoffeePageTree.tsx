@@ -28,7 +28,7 @@ async function PreviewTicker(){
 
 // Render only the preserved trusted source tree. The added account anchor does
 // not collect credentials or select roles; the common service owns both.
-export function renderCoffeeNode(node: ElementNode, key: string): ReactNode {
+export function renderCoffeeNode(node: ElementNode, key: string, signedIn=false): ReactNode {
   if (typeof node === "string") return node;
   const attributes: Record<string, unknown> = {...node.attributes, key};
   for (const name of ["href", "src"]) {
@@ -37,7 +37,7 @@ export function renderCoffeeNode(node: ElementNode, key: string): ReactNode {
       Object.assign(attributes, {[name]: "/" + value});
     }
   }
-  const children = node.children.map((child, index) => renderCoffeeNode(child, `${key}.${index}`));
+  const children = node.children.map((child, index) => renderCoffeeNode(child, `${key}.${index}`, signedIn));
   if(node.attributes.className==="ticker")return [<PreviewTicker key={key+".sample"}/>,createElement(node.tag,attributes,...children)];
   if(node.attributes.className==="hero-label label-barrio")return <div key={key} className="hero-label label-barrio"><span>{children}</span><span>Club Rhythm</span></div>;
   if(node.attributes.className==="coffee-actions")return <CoffeeActions key={key}/>;
@@ -46,7 +46,7 @@ export function renderCoffeeNode(node: ElementNode, key: string): ReactNode {
     <source media="(min-width: 1024px)" srcSet="/assets/optimized/hero-main.jpg"/>
     <img className="hero-img" src={String(attributes.src)} alt="" fetchPriority="high" decoding="async"/>
   </picture>;
-  if(node.attributes.className==="floating-nav")return <Navigation key={key}/>;
+  if(node.attributes.className==="floating-nav")return <Navigation key={key} signedIn={signedIn}/>;
   if(node.attributes.className==="fc-location")return <Locations key={key}/>;
   if(node.attributes.id==="culture-title")return <h2 key={key} id="culture-title"><span className="headline-red-line">Belong Here,</span><br/>Live<br/>The Culture</h2>;
   if(node.attributes.className==="culture-slider")return <Gallery key={key}/>;
