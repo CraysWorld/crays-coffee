@@ -66,3 +66,23 @@ body .coffee-nav a[aria-label="Member cart"]{min-width:40px}
   .published-menu article>details summary{padding-left:0}
   .published-menu article>a{margin:0}
 }
+.region-directory .location-heading{margin-top:24px;font-weight:700}
+.region-directory ul{margin:18px 0}
+.store-information{max-width:680px;margin:0 auto;padding:16px;border:1px solid #bac5c9;border-radius:16px;overflow-wrap:anywhere}
+.store-information strong{font-size:22px}
+.store-information p{margin:6px 0}
+.region-directory a:focus-visible{outline:3px solid #ae0039;outline-offset:3px}
+@media(max-width:580px){.region-directory li{padding:16px 14px}.region-directory li span{max-width:42%}}
+body.crays-reference-page.preorder-page .subpage-hero.compact{min-height:0;padding:60px 4vw 16px}
+body.crays-reference-page.preorder-page .subpage-hero h1{font-size:clamp(44px,8vw,116px);margin:0}
+body.preorder-page .fc-panel{padding-block:20px}
+body.preorder-page .region-directory .eyebrow{margin:0}
+@media(max-width:580px){
+  body.preorder-page .region-directory h2{margin:6px 0 10px}
+  body.preorder-page .region-directory .location-heading{margin-top:12px}
+  body.preorder-page .region-directory ul{gap:10px;margin:12px 0}
+  body.preorder-page .region-directory li{padding:10px 12px}
+}
+.region-directory li h3{margin:0}
+@media(max-width:580px){.region-directory li{min-height:60px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}

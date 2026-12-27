@@ -7,18 +7,7 @@ import region from './runtime/region.json';
 
 const menu=cache(loadCoffeePublicCommerce);
 
-// Editorial place names are not store identifiers. Only the original directory
-// may supply addresses and route a visitor into a store's published offer.
-export async function Locations(){
-  return <section className="places" id="locations">
-    <p className="eyebrow">CRAYS Coffee · Malaysia</p>
-    <h2>{region.title}</h2>
-    <p>Pickup locations</p>
-    <ul>{region.locations.map(place=><li key={place}><h3>{place}</h3>
-      <span>Pickup not available</span></li>)}</ul>
-    <a href={member.coffee}>View Coffee in CRAYS Member</a>
-  </section>;
-}
+export {Locations} from './StoreDirectory';
 
 export async function Menu({slug}:{slug?:string}){
   const unavailable=<div className="intro" role="status">
