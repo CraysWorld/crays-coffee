@@ -28,7 +28,7 @@ async function handle(request:NextRequest){
     const url=new URL(action,origin);
     if(action==='/auth/callback')url.search=request.nextUrl.search;
     else{
-      url.searchParams.set('returnTo',action==='/auth/logout'?'/':coffeeReturn(request.nextUrl.searchParams.get('returnTo')));
+      url.searchParams.set('returnTo',action==='/auth/logout'?origin:coffeeReturn(request.nextUrl.searchParams.get('returnTo')));
       if(action==='/auth/login'&&request.nextUrl.searchParams.get('screen_hint')==='signup')
         url.searchParams.set('screen_hint','signup');
     }
