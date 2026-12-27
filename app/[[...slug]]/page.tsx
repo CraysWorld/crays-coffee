@@ -51,7 +51,7 @@ export default async function Page({params}:Props){
         {hero&&typeof hero!=='string'&&hero.children.map((node,i)=>typeof node!=='string'&&
           'className' in node.attributes&&['ticker','ghost-mark'].includes(String(node.attributes.className))?renderCoffeeNode(node,'menu-'+i):null)}
         <div className="menu-heading">
-          <div className="menu-kicker"><a href="/"><ArrowLeft size={17} aria-hidden="true"/> Home</a>Life among people</div>
+          <div className="menu-kicker"><a href="/"><ArrowLeft size={17} aria-hidden="true"/> Home</a>Be Long Here</div>
           <h1>{pickup?<><span>Pickup</span> Locations</>:<><span>Coffee</span> Menu</>}</h1>
           {pickup?<div className="pickup-city"><MapPin aria-hidden="true" size={17}/>{region.title}, Malaysia</div>:
             <a href="/preorder"><MapPin aria-hidden="true" size={17}/>{region.title}, Malaysia</a>}
