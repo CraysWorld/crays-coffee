@@ -1,7 +1,7 @@
 import 'server-only';
 import {coffeeCommerceEnabled} from './coffee-auth';
 import type {CoffeePublicCommerceModel} from './runtime/coffee-public-commerce';
-import {MemberStock} from './MemberStock';
+import {MemberStock,ProductDetails} from './MemberStock';
 import {AddCoffee} from './Shop';
 import publication from './runtime/coffee-menu.json';
 import region from './runtime/region.json';
@@ -91,6 +91,7 @@ export function publishedMenu(offer:CoffeePublicCommerceModel){
             <div className="missing-photo">Photo unavailable</div>}
           <h3>{info.displayName}</h3>
           <strong>{money(v.priceWithTax)}</strong>
+          <ProductDetails sku={row.sku} shown={{description:info.description,ingredients:info.ingredientNames,allergens:info.allergenCodes}}>
           <details><summary>Ingredients, allergens &amp; options</summary>
             <p>{info.description}</p><p>{info.ingredientNames.join(', ')}</p>
             <p>Allergens: {info.allergenCodes.map(allergenLabel).join(', ')||'No allergens listed'}</p>
@@ -112,6 +113,7 @@ export function publishedMenu(offer:CoffeePublicCommerceModel){
             required?<p>Required options are unavailable for online pickup.</p>:
             <AddCoffee packaged={packaged} name={row.name} image={row.image} low={v.stockLevel==='LOW_STOCK'}
               item={{sku:v.sku,variant:v.id,unitGrossMinor:v.priceWithTax}} until={until}/>}
+          </ProductDetails>
         </article>;
       })}</div>
     </section>)}

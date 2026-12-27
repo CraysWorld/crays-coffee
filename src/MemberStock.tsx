@@ -1,12 +1,36 @@
 'use client';
-import {createContext,useEffect,useState,type ReactNode} from 'react';
+import {createContext,useContext,useEffect,useState,type ReactNode} from 'react';
 
+type Disclosure={description:string;ingredients:string[];allergens:string[]};
 type Listing={
+  disclosure?:Disclosure;
   sku:string;name:string;image:string;priceMinor:number;
-  offer:null|{variantId:string;stock:'IN_STOCK'|'LOW_STOCK'|'OUT_OF_STOCK'};
+  offer:null|(Disclosure & {variantId:string;stock:'IN_STOCK'|'LOW_STOCK'|'OUT_OF_STOCK'});
 };
 type Snapshot='loading'|'offline'|'login'|ReadonlyMap<string,Listing>;
 export const Stock=createContext<Snapshot>('offline');
+
+function sameList(current:string[],shown:string[]){
+  return Array.isArray(current)&&current.length===shown.length&&current.every((v,i)=>v===shown[i]);
+}
+
+// A Member read may reflect a newer publication than the server-rendered page.
+export function ProductDetails({sku,shown,children}:{sku:string;shown:Disclosure;children:ReactNode}){
+  const stock=useContext(Stock);
+  const row=typeof stock==='string'?undefined:stock.get(sku);
+  const current=row?.offer??row?.disclosure;
+  // Once superseded, this page cannot supply current details on a later
+  // timeout or sign-out. Only a new server render may clear the warning.
+  const [superseded,setSuperseded]=useState(false);
+  const mismatch=!!current&&(current.description!==shown.description||
+      !sameList(current.ingredients,shown.ingredients)||!sameList(current.allergens,shown.allergens));
+  useEffect(()=>{if(mismatch)setSuperseded(true)},[mismatch]);
+  if(superseded||mismatch){
+    return <div className="coffee-add" role="status"><p>Product information has changed.</p>
+      <button type="button" onClick={()=>window.location.reload()}>Refresh menu</button></div>;
+  }
+  return children;
+}
 
 // One authenticated read for the entire menu. Member combines the Core
 // warehouse binding with Vendure. This response never authorizes a write.
@@ -17,11 +41,10 @@ export function MemberStock({connected,store,children}:{
   useEffect(()=>{
     if(!connected)return;
     let active=true;
-    const controller=new AbortController();
-    const timer=setTimeout(()=>controller.abort(),8000);
-    async function read():Promise<Snapshot>{
+    let pending:AbortController|undefined;
+    async function read(signal:AbortSignal):Promise<Snapshot>{
       const response=await fetch('/api/crays/member/coffee',{
-        credentials:'same-origin',cache:'no-store',redirect:'error',signal:controller.signal
+        credentials:'same-origin',cache:'no-store',redirect:'error',signal
       });
       if(response.status===401)return 'login';
       if(!response.ok)return 'offline';
@@ -49,13 +72,34 @@ export function MemberStock({connected,store,children}:{
       }
       return listings;
     }
-    void read().catch(()=>'offline' as const).then(result=>{
-      clearTimeout(timer);
-      if(active)setSnapshot(result);
-    });
+    async function refresh(){
+      if(document.hidden||pending)return;
+      const controller=new AbortController();
+      pending=controller;
+      const timer=setTimeout(()=>controller.abort(),8000);
+      setSnapshot('loading');
+      try{
+        const result=await read(controller.signal);
+        if(active)setSnapshot(result);
+      }catch{
+        if(active)setSnapshot('offline');
+      }finally{
+        clearTimeout(timer);
+        pending=undefined;
+      }
+    }
+    void refresh();
     const restore=(event:PageTransitionEvent)=>{if(event.persisted)window.location.reload()};
     window.addEventListener('pageshow',restore);
-    return ()=>{active=false;controller.abort();clearTimeout(timer);window.removeEventListener('pageshow',restore)};
+    window.addEventListener('focus',refresh);
+    document.addEventListener('visibilitychange',refresh);
+    return ()=>{
+      active=false;
+      pending?.abort();
+      window.removeEventListener('pageshow',restore);
+      window.removeEventListener('focus',refresh);
+      document.removeEventListener('visibilitychange',refresh);
+    };
   },[connected,store]);
   useEffect(()=>{
     // WebKit can focus the fragment before the stock links settle above it.
