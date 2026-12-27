@@ -53,7 +53,7 @@ export function browseMenu(){
       <a href="/menu">Check again</a></div>}
       </div>
       <div className="items">{publication.products.filter(row=>row.category===category).map((row,i)=>
-        <article key={row.sku} id={'product-'+row.sku.slice('CRAYS-COFFEE-'.length)} tabIndex={-1}>
+        <article key={row.sku.slice('CRAYS-COFFEE-'.length)} id={'product-'+row.sku.slice('CRAYS-COFFEE-'.length)} tabIndex={-1}>
           {photo(row,index===0&&i<4)}
           <h3>{row.name}</h3>
         </article>)}</div>
@@ -111,7 +111,7 @@ export function publishedMenu(offer:CoffeePublicCommerceModel){
         const nutrition=info.nutrition;
         const packaged=category==='Products'||category==='Soft Drinks';
         const required=info.modifierGroups.some(g=>g.minSelections>0);
-        return <article key={row.sku} id={'product-'+row.sku.slice('CRAYS-COFFEE-'.length)} tabIndex={-1}>
+        return <article key={row.sku.slice('CRAYS-COFFEE-'.length)} id={'product-'+row.sku.slice('CRAYS-COFFEE-'.length)} tabIndex={-1}>
           {photo(row,index===0&&rows.indexOf(row)<4)}
           <h3>{info.displayName}</h3>
           <strong>{money(v.priceWithTax)}</strong>
