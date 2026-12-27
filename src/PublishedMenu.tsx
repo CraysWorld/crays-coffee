@@ -45,24 +45,36 @@ export function publishedMenu(offer:CoffeePublicCommerceModel){
   const entries=offer.products.flatMap(p=>p.variants.map(v=>({
     variant:v,photo:v.featuredAsset?.preview??(p.variants.length===1?p.featuredAsset?.preview:null)
   })));
-  const bySku=new Map(entries.map(v=>[v.variant.sku,v]));
-  if(bySku.size!==entries.length||new Set(entries.map(v=>v.variant.id)).size!==entries.length)return null;
+  // The SDK validates the complete publication first. As in Member, only
+  // unambiguous rows with a matching price and disclosure can be displayed.
+  const skuCounts=new Map<string,number>();
+  const variantCounts=new Map<string,number>();
   const pictures=new Map<string,number>();
   for(const {variant:v,photo} of entries){
+    skuCounts.set(v.sku,(skuCounts.get(v.sku)??0)+1);
+    variantCounts.set(v.id,(variantCounts.get(v.id)??0)+1);
+    if(photo)pictures.set(photo,(pictures.get(photo)??0)+1);
+  }
+  const bySku=new Map<string,typeof entries[number]>();
+  for(const entry of entries){
+    const v=entry.variant;
     const row=catalog.get(v.sku),info=v.disclosure;
-    if(!row||!memberProduct(v.sku)||!info||info.vendureProductVariantId!==v.id||
+    if(skuCounts.get(v.sku)!==1||variantCounts.get(v.id)!==1||
+       !row||!memberProduct(v.sku)||!info||info.vendureProductVariantId!==v.id||
        row.name!==info.displayName||v.currencyCode!==publication.currency||
        v.priceWithTax!==row.priceMinor||v.priceWithTax<=0||!Number.isSafeInteger(v.priceWithTax)||
        info.modifierGroups.some(g=>g.minSelections>g.maxSelections||g.minSelections>g.options.length||
-         g.options.some(o=>o.currencyCode!==v.currencyCode||!Number.isSafeInteger(o.priceDeltaMinor))))return null;
-    if(photo)pictures.set(photo,(pictures.get(photo)??0)+1);
+         g.options.some(o=>o.currencyCode!==v.currencyCode||!Number.isSafeInteger(o.priceDeltaMinor))))continue;
+    bySku.set(v.sku,entry);
   }
+  if(entries.length&&!bySku.size)return null;
   const groups=categories.map(category=>({
     category,rows:publication.products.filter(row=>row.category===category&&bySku.has(row.sku))
   })).filter(group=>group.rows.length);
   return <OfferWindow until={until}><section className="places published-menu">
     <p>{store.displayName} · {store.sellerLegalName}</p>
     <p>{store.availabilityMessage}</p>
+    {bySku.size<entries.length&&<p role="status">Some items are temporarily unavailable.</p>}
     {!groups.length&&<p role="status">No products are currently available.</p>}
     {groups.length>1&&<nav aria-label="Menu categories">{groups.map(({category},i)=>
       <a key={category} href={'#category-'+i}>{category}</a>)}</nav>}
