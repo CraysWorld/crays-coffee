@@ -5,6 +5,27 @@ import publication from './runtime/coffee-menu.json';
 import region from './runtime/region.json';
 import {OfferWindow} from './OfferWindow';
 
+const allergenLabels: Record<string, string> = {
+  gluten: "Cereals containing gluten",
+  crustaceans: "Crustaceans",
+  eggs: "Eggs",
+  fish: "Fish",
+  peanuts: "Peanuts",
+  soybeans: "Soybeans",
+  milk: "Milk",
+  nuts: "Tree nuts",
+  celery: "Celery",
+  mustard: "Mustard",
+  sesame: "Sesame",
+  sulphites: "Sulphur dioxide and sulphites",
+  lupin: "Lupin",
+  molluscs: "Molluscs",
+};
+
+function allergenLabel(code:string){
+  return Object.hasOwn(allergenLabels,code)?allergenLabels[code]:code;
+}
+
 const prices=new Intl.NumberFormat('en',{style:'currency',currency:publication.currency,currencyDisplay:'code'});
 const unit=10**(prices.resolvedOptions().maximumFractionDigits??2);
 const money=(minor:number)=>prices.format(minor/unit);
@@ -50,6 +71,7 @@ export function publishedMenu(offer:CoffeePublicCommerceModel){
       <div className="items">{rows.map(row=>{
         const {variant:v,photo}=bySku.get(row.sku)!;
         const info=v.disclosure!;
+        const nutrition=info.nutrition;
         const packaged=category==='Products'||category==='Soft Drinks';
         const required=info.modifierGroups.some(g=>g.minSelections>0);
         const showImage=photo?.startsWith('https://')&&pictures.get(photo)===1;
@@ -58,9 +80,17 @@ export function publishedMenu(offer:CoffeePublicCommerceModel){
             <div className="missing-photo">Photo unavailable</div>}
           <h3>{info.displayName}</h3>
           <strong>{money(v.priceWithTax)}</strong>
-          <details><summary>Ingredients &amp; options</summary>
+          <details><summary>Ingredients, allergens &amp; options</summary>
             <p>{info.description}</p><p>{info.ingredientNames.join(', ')}</p>
-            <p>Allergens: {info.allergenCodes.join(', ')||'No allergens listed'}</p>
+            <p>Allergens: {info.allergenCodes.map(allergenLabel).join(', ')||'No allergens listed'}</p>
+            {nutrition.status==='released'&&info.publicDisclosureSnapshotSha256&&
+              <div>
+                <strong>Nutrition per {nutrition.servingQuantity} {nutrition.servingUnit==='item'&&nutrition.servingQuantity!==1?'items':nutrition.servingUnit}</strong>
+                <p>Energy {nutrition.energyKj} kJ / {nutrition.energyKcal} kcal</p>
+                <p>Fat {nutrition.fatG} g, of which saturates {nutrition.saturatesG} g</p>
+                <p>Carbohydrate {nutrition.carbohydrateG} g, of which sugars {nutrition.sugarsG} g</p>
+                <p>Protein {nutrition.proteinG} g · Salt {nutrition.saltG} g</p>
+              </div>}
             {info.modifierGroups.map(g=><div key={g.groupCode}>
               <strong>{g.displayName} · {g.minSelections?'Required':'Optional'}</strong>
               {g.options.map(o=><p key={o.optionCode}>{o.displayName}
