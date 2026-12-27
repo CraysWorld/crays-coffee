@@ -1,6 +1,6 @@
 'use client';
 import {useRef} from 'react';
-import {member} from './member';
+import {shop} from './member';
 import {Menu, UserRound, ShoppingBag, X} from 'lucide-react';
 
 export function Navigation(){
@@ -11,14 +11,14 @@ export function Navigation(){
       <button aria-haspopup="dialog" aria-label="More pages" onClick={()=>dialog.current?.showModal()}><Menu size={21}/></button>
       <a href="/menu">Menu</a>
       <a href="/account" aria-label="Account"><UserRound size={20}/><span>Log in</span></a>
-      <a href={member.cart} aria-label="Member cart"><ShoppingBag size={20}/></a>
+      <a href={shop.cart} aria-label="Coffee cart"><ShoppingBag size={20}/></a>
       <a href="/preorder">Pickup</a>
     </nav>
     <dialog aria-label="Coffee navigation" className="coffee-dialog" ref={dialog}>
       <button aria-label="Close navigation" onClick={()=>dialog.current?.close()}><X/></button>
       <a href="/menu">Menu</a><a href="/preorder">Pickup locations</a>
-      <a href="/account">My account</a><a href={member.cart}>Cart</a>
-      <a href={member.commerce}>Orders</a><a href="/contact">Contact us</a>
+      <a href="/account">My account</a><a href={shop.cart}>Cart</a>
+      <a href={shop.orders}>Orders</a><a href="/contact">Contact us</a>
       <a href="/sustainability">Sustainability</a><a href="/privacy-policy">Privacy</a>
     </dialog>
   </>;

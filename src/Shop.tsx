@@ -1,0 +1,137 @@
+'use client';
+import {Stock} from './MemberStock';
+import {useContext,useEffect,useRef,useState} from 'react';
+import {ShoppingBag,Minus,Plus,Trash2} from 'lucide-react';
+
+type Line={variantReference?:string;name:string;sku:string;pickupStore?:string;quantity:number;totalMinorWithTax:number};
+type Cart={state:string;store:{slug:string};cartVersion?:number;receiptId?:string;pendingWrite?:unknown;
+  nativeOrder?:{currency:string;lines:Line[];totalMinorWithTax:number}|null};
+type Change={state:string;cart?:Cart};
+type Item={variant:string;sku:string;unitGrossMinor:number};
+export type Transport={
+  findMemberSharedClubCart():Promise<Cart|null>;
+  addCoffeeToSavedMemberCart(cart:Cart,input:Item&{quantity:number;intentId:string;signal:AbortSignal;beforeDispatch:()=>Promise<void>}):Promise<Cart>;
+  editSavedClubCartLine(input:{displayed:Cart;storeSlug:string;expectedCartVersion:number;expectedReceiptId:string;
+    reference:string;quantity:number|null;intentId:string;signal:AbortSignal;beforeDispatch:()=>void}):Promise<Change>;
+};
+const api=async():Promise<Transport>=>import('./runtime/shared-cart');
+const usd=new Intl.NumberFormat('en',{style:'currency',currency:'USD',currencyDisplay:'code'});
+const money=(n:number)=>usd.format(n/100);
+const unavailable='We can’t load your cart right now. Please try again later.';
+const uncertain='We couldn’t confirm the change. Review your cart before trying again.';
+const changed='Your cart or the offer changed. Refresh to see the latest details.';
+
+async function readCart(sdk:Transport){
+  const cart=await sdk.findMemberSharedClubCart();
+  if(!cart||cart.pendingWrite)throw Error(unavailable);
+  if(cart.state==='empty'&&!cart.nativeOrder)return cart;
+  if(cart.state==='expired')throw Error('Your cart has expired. Review the current menu.');
+  if(cart.state!=='ready'||!cart.nativeOrder||cart.nativeOrder.currency!=='USD'||
+    !cart.cartVersion||!cart.receiptId)throw Error(changed);
+  return cart;
+}
+function message(e:unknown){
+  if(e instanceof Error&&[changed,unavailable,'Your cart has expired. Review the current menu.'].includes(e.message))return e.message;
+  return unavailable;
+}
+
+// No optimistic lines, saved intents or browser cart. The shared SDK plans,
+// submits once and reads the authoritative order back before confirmation.
+export function AddCoffee({item,until,name,image,low}:{item:Item;until:number;name:string;image:string;low:boolean}){
+  const stock=useContext(Stock);
+  const row=typeof stock==='string'?undefined:stock.get(item.sku);
+  const offer=row?.offer;
+  const connected=row?.name===name&&row.image===image&&row.priceMinor===item.unitGrossMinor&&
+    offer?.variantId===item.variant&&/^[1-9][0-9]{0,199}$/.test(item.variant)&&
+    (offer.stock==='IN_STOCK'||offer.stock==='LOW_STOCK');
+  const locked=useRef(false);
+  const [status,setStatus]=useState<'ready'|'saving'|'added'|'unknown'|'failed'>('ready');
+  async function add(){
+    if(locked.current||!connected)return;
+    locked.current=true;
+    setStatus('saving');
+    let sent=false;
+    try{
+      const sdk=await api(),cart=await readCart(sdk);
+      if(Date.now()>=until)throw Error(changed);
+      await sdk.addCoffeeToSavedMemberCart(cart,{...item,quantity:1,intentId:crypto.randomUUID(),
+        signal:AbortSignal.timeout(45000),beforeDispatch:async()=>{
+          if(Date.now()>=until)throw Error(changed);
+          sent=true;
+        }});
+      setStatus('added');
+    }catch{setStatus(sent?'unknown':'failed')}
+  }
+  if(stock==='login')return <a href="/account">Sign in to order</a>;
+  if(stock==='loading')return <p>Checking availability…</p>;
+  if(offer?.stock==='OUT_OF_STOCK')return <p>Sold out</p>;
+  if(!connected)return <p>Ordering is temporarily unavailable.</p>;
+  return <div className="coffee-add" role="status">
+    {(low||offer?.stock==='LOW_STOCK')&&<p>Low stock</p>}
+    {status==='ready'||status==='saving'?<button type="button" disabled={status==='saving'} onClick={add}>
+      {status==='saving'?'Adding…':'Add to cart'}</button>:<>
+      <p>{status==='added'?'Added to your cart.':status==='unknown'?uncertain:'This item couldn’t be added. Check your cart and refresh the menu.'}</p>
+      <a href="/cart">View cart</a></>}
+  </div>;
+}
+
+export function CoffeeCart({checkout,store,connected}:{checkout:boolean;store:string;connected:boolean}){
+  const [cart,setCart]=useState<Cart|null>(null);
+  const [error,setError]=useState(connected?'':unavailable);
+  const [busy,setBusy]=useState(false);
+  const locked=useRef(false);
+  useEffect(()=>{
+    if(!connected)return;
+    let active=true;
+    const load=()=>api().then(readCart).then(data=>{if(active)setCart(data)}).catch(e=>{if(active)setError(message(e))});
+    void load();
+    const restore=(e:PageTransitionEvent)=>{if(e.persisted)window.location.reload()};
+    window.addEventListener('pageshow',restore);
+    return ()=>{active=false;window.removeEventListener('pageshow',restore)};
+  },[connected]);
+  async function edit(line:Line,quantity:number|null){
+    if(locked.current||checkout||line.pickupStore!==store||!line.variantReference||!cart?.cartVersion||!cart.receiptId)return;
+    locked.current=true;
+    setBusy(true);
+    let sent=false;
+    try{
+      const sdk=await api();
+      const result=await sdk.editSavedClubCartLine({displayed:cart,storeSlug:cart.store.slug,
+        expectedCartVersion:cart.cartVersion,expectedReceiptId:cart.receiptId,reference:line.variantReference,
+        quantity,intentId:crypto.randomUUID(),signal:AbortSignal.timeout(45000),beforeDispatch:()=>{sent=true}});
+      if(result.state!=='confirmed')throw Error(uncertain);
+      setCart(await readCart(sdk));
+    }catch{setCart(null);setError(sent?uncertain:changed)}
+    finally{locked.current=false;setBusy(false)}
+  }
+  const lines=cart?.nativeOrder?.lines??[];
+  const items=lines.filter(line=>line.pickupStore===store);
+  const subtotal=items.reduce((sum,line)=>sum+line.totalMinorWithTax,0);
+  return <section className="coffee-basket" aria-label="Coffee pickup">
+    <ShoppingBag size={34} aria-hidden="true"/>
+    {error?<p role="status">{error}</p>:!cart?<p role="status">Checking your cart…</p>:
+      !items.length?<p role="status">Your Coffee cart is empty.</p>:<>
+      <h2>{checkout?'Review your pickup':'Coffee for pickup'}</h2>
+      <ul aria-busy={busy}>{items.map(line=><li key={line.variantReference}>
+        <div><strong>{line.name}</strong><p>Quantity {line.quantity}</p></div>
+        <strong>{money(line.totalMinorWithTax)}</strong>
+        {!checkout&&<div className="coffee-quantity">
+          <button disabled={busy||line.quantity<=1} aria-label={'Decrease '+line.name} onClick={()=>edit(line,line.quantity-1)}><Minus size={17}/></button>
+          <span>{line.quantity}</span>
+          <button disabled={busy||line.quantity>=100} aria-label={'Increase '+line.name} onClick={()=>edit(line,line.quantity+1)}><Plus size={17}/></button>
+          <button disabled={busy} aria-label={'Remove '+line.name} onClick={()=>edit(line,null)}><Trash2 size={17}/></button>
+        </div>}
+      </li>)}</ul>
+      <p className="coffee-subtotal">Coffee subtotal <strong>{money(subtotal)}</strong></p>
+      {busy&&<p role="status">Updating your cart…</p>}
+      {checkout?<p role="status">Pickup and payment are not available yet. No order has been placed.</p>:
+        !busy&&<a href="/checkout">Review checkout</a>}
+    </>}
+    {lines.length>items.length&&<p>Other items in your CRAYS cart are unchanged.</p>}
+    <div className="coffee-actions">
+      {error&&connected&&<button onClick={()=>window.location.reload()}>Refresh cart</button>}
+      {checkout&&<a href="/cart">Back to cart</a>}
+      <a href="/menu">{items.length?'Add more items':'View menu'}</a>
+    </div>
+  </section>;
+}

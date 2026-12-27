@@ -2,7 +2,7 @@ import 'server-only';
 import {cache, Suspense} from 'react';
 import {loadCoffeePublicStoreDirectory, type CoffeePublicStore} from './runtime/coffee-public-commerce';
 import region from './runtime/region.json';
-import {member} from './member';
+import {shop} from './member';
 
 const directory=cache(loadCoffeePublicStoreDirectory);
 const countryName=new Intl.DisplayNames(['en'],{type:'region'}).of(region.country);
@@ -54,6 +54,6 @@ export function Locations(){
     <p className="location-heading">Planned pickup locations</p>
     <ul>{region.locations.map(place=><li key={place}><h3>{place}</h3>
       <span>Pickup unconfirmed</span></li>)}</ul>
-    <a href={member.coffee}>View Coffee in CRAYS Member</a>
+    <a href={shop.menu}>View menu</a>
   </section>;
 }

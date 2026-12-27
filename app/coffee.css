@@ -34,7 +34,7 @@ body .legal-page-links a[aria-current=page]{background:#990032!important;color:w
 body.crays-reference-page .subpage-hero{min-height:0;padding:40px 4vw}
 .fc-panel>.intro{padding:10px 0}
 .fc-panel>.places{padding-top:0}
-body .coffee-nav a[aria-label="Member cart"]{min-width:40px}
+body .coffee-nav a[aria-label="Coffee cart"]{min-width:40px}
 @media(max-width:370px){body .coffee-nav img{width:46px}body .coffee-nav a:last-child{padding:0 8px}body .coffee-nav{gap:1px}}
 .published-menu nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:24px auto}
 .published-menu nav a{margin:0}
@@ -86,3 +86,18 @@ body.preorder-page .region-directory .eyebrow{margin:0}
 .region-directory li h3{margin:0}
 @media(max-width:580px){.region-directory li{min-height:60px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}
+.coffee-basket{margin:0 auto 60px;max-width:640px;border-radius:22px;border-top:4px solid #f60046;background:white;color:#00234a;padding:clamp(18px,4vw,36px);overflow-wrap:anywhere}
+.coffee-basket h2{font-size:clamp(24px,4vw,38px);line-height:1.13;margin:14px auto}
+.coffee-basket p,.coffee-add p{margin:16px 0;line-height:1.5;font-size:17px}
+.coffee-basket ul{padding:0;list-style:none}
+.coffee-basket li,.coffee-subtotal{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;text-align:left;border-top:1px solid #ccd4da;padding:18px 0}
+.coffee-basket li p{margin:5px 0;font-size:14px}
+.coffee-quantity,.coffee-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center}
+.coffee-actions{margin-top:16px}
+.coffee-basket a,.coffee-basket button,.coffee-add button{display:inline-flex;align-items:center;justify-content:center;background:#00234a;color:white;border:0;border-radius:30px;font:inherit;font-weight:600;min-height:46px;padding:10px 20px;cursor:pointer;text-decoration:none}
+.coffee-basket a[href="/checkout"],.coffee-add button{background:#ffdf34;color:#00234a}
+.coffee-basket .coffee-quantity button{padding:0;width:46px;background:#f3efe6;color:#00234a}
+.coffee-basket button:disabled,.coffee-add button:disabled{opacity:.55;cursor:default}
+.coffee-basket :focus-visible,.coffee-add :focus-visible{outline:3px solid #b80039;outline-offset:3px}
+.coffee-add{grid-column:1/-1}
+.coffee-add button{width:100%}

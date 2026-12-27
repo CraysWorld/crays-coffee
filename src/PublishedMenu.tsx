@@ -1,6 +1,7 @@
 import 'server-only';
 import type {CoffeePublicCommerceModel} from './runtime/coffee-public-commerce';
-import {memberProduct} from './member';
+import {MemberStock} from './MemberStock';
+import {AddCoffee} from './Shop';
 import publication from './runtime/coffee-menu.json';
 import region from './runtime/region.json';
 import {OfferWindow} from './OfferWindow';
@@ -40,27 +41,22 @@ export function publishedMenu(offer:CoffeePublicCommerceModel){
      store.sellerLegalName!==region.seller||store.serviceState!=='open'||
      catalog.size!==publication.products.length)return null;
 
-  // Preserve the Member category order. Never fill gaps in a Vendure response
-  // with catalogue rows or use a product photo for an ambiguous variant.
-  const entries=offer.products.flatMap(p=>p.variants.map(v=>({
-    variant:v,photo:v.featuredAsset?.preview??(p.variants.length===1?p.featuredAsset?.preview:null)
-  })));
+  // Use exactly the Member publication for the media and category order.
+  const entries=offer.products.flatMap(p=>p.variants.map(variant=>({variant})));
   // The SDK validates the complete publication first. As in Member, only
   // unambiguous rows with a matching price and disclosure can be displayed.
   const skuCounts=new Map<string,number>();
   const variantCounts=new Map<string,number>();
-  const pictures=new Map<string,number>();
-  for(const {variant:v,photo} of entries){
+  for(const {variant:v} of entries){
     skuCounts.set(v.sku,(skuCounts.get(v.sku)??0)+1);
     variantCounts.set(v.id,(variantCounts.get(v.id)??0)+1);
-    if(photo)pictures.set(photo,(pictures.get(photo)??0)+1);
   }
   const bySku=new Map<string,typeof entries[number]>();
   for(const entry of entries){
     const v=entry.variant;
     const row=catalog.get(v.sku),info=v.disclosure;
     if(skuCounts.get(v.sku)!==1||variantCounts.get(v.id)!==1||
-       !row||!memberProduct(v.sku)||!info||info.vendureProductVariantId!==v.id||
+       !row||!/^CRAYS-COFFEE-[A-Z0-9-]{1,100}$/.test(v.sku)||!info||info.vendureProductVariantId!==v.id||
        row.name!==info.displayName||v.currencyCode!==publication.currency||
        v.priceWithTax!==row.priceMinor||v.priceWithTax<=0||!Number.isSafeInteger(v.priceWithTax)||
        info.modifierGroups.some(g=>g.minSelections>g.maxSelections||g.minSelections>g.options.length||
@@ -71,7 +67,9 @@ export function publishedMenu(offer:CoffeePublicCommerceModel){
   const groups=categories.map(category=>({
     category,rows:publication.products.filter(row=>row.category===category&&bySku.has(row.sku))
   })).filter(group=>group.rows.length);
-  return <OfferWindow until={until}><section className="places published-menu">
+  return <OfferWindow until={until}>
+    <MemberStock connected={process.env.CRAYS_COFFEE_MEMBER_GRAPHQL_ENABLED==='true'}
+      store={{slug:region.slug,seller:region.seller,country:region.country,timezone:region.timezone}}><section className="places published-menu">
     <p>{store.displayName} · {store.sellerLegalName}</p>
     <p>{store.availabilityMessage}</p>
     {bySku.size<entries.length&&<p role="status">Some items are temporarily unavailable.</p>}
@@ -81,14 +79,14 @@ export function publishedMenu(offer:CoffeePublicCommerceModel){
     {groups.map(({category,rows},index)=><section key={category}>
       <h2 id={'category-'+index} tabIndex={-1}>{category}</h2>
       <div className="items">{rows.map(row=>{
-        const {variant:v,photo}=bySku.get(row.sku)!;
+        const {variant:v}=bySku.get(row.sku)!;
         const info=v.disclosure!;
         const nutrition=info.nutrition;
         const packaged=category==='Products'||category==='Soft Drinks';
         const required=info.modifierGroups.some(g=>g.minSelections>0);
-        const showImage=photo?.startsWith('https://')&&pictures.get(photo)===1;
+        const showImage=/^[a-z0-9-]+\.(avif|png|jpeg|webp|jpg)$/i.test(row.image);
         return <article key={row.sku}>
-          {showImage?<img src={photo!} alt="" width="360" height="360" loading="lazy"/>:
+          {showImage?<img src={'/__crays-coffee/products/'+row.image} alt="" width="360" height="360" loading="lazy"/>:
             <div className="missing-photo">Photo unavailable</div>}
           <h3>{info.displayName}</h3>
           <strong>{money(v.priceWithTax)}</strong>
@@ -111,9 +109,10 @@ export function publishedMenu(offer:CoffeePublicCommerceModel){
           </details>
           {v.stockLevel==='OUT_OF_STOCK'?<p>{packaged?'Sold out':'Unavailable for pickup'}</p>:
             required?<p>Required options are unavailable for online pickup.</p>:
-            <a href={memberProduct(v.sku)} aria-label={'View '+info.displayName+' in Member'}>View in Member</a>}
+            <AddCoffee name={row.name} image={row.image} low={v.stockLevel==='LOW_STOCK'}
+              item={{sku:v.sku,variant:v.id,unitGrossMinor:v.priceWithTax}} until={until}/>}
         </article>;
       })}</div>
     </section>)}
-  </section></OfferWindow>;
+  </section></MemberStock></OfferWindow>;
 }

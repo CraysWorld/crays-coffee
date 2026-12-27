@@ -3,7 +3,8 @@ import {notFound,permanentRedirect} from "next/navigation";
 import {renderCoffeeNode} from "../../src/CoffeePageTree";
 import {Menu, Locations} from "../../src/Storefront";
 import {Navigation} from "../../src/Navigation";
-import {member} from "../../src/member";
+import {CoffeeCart} from "../../src/Shop";
+import region from "../../src/runtime/region.json";
 import pageData from "../../src/pages.generated.json";
 
 export const dynamic='force-dynamic';
@@ -12,9 +13,7 @@ const notices:Record<string,string>={
   '/gift-cards':'Gift cards and top-ups are currently unavailable.',
   '/wallet-sign-up':'Wallet registration is currently unavailable.',
   '/contact':'For questions about CRAYS Coffee, email our team.',
-  '/cart':'Your Coffee selections and other items share one CRAYS Member cart.',
-  '/checkout':'Review your items in your CRAYS Member cart before payment.',
-  '/account/orders':'Check your purchases in CRAYS Member.'
+  '/account/orders':'Order history is temporarily unavailable.'
 };
 function resolve(slug:string[]=[]){
   const route=slug.length===2&&slug[0]==='menu'?'/menu':'/'+slug.join('/');
@@ -33,9 +32,12 @@ export default async function Page({params}:Props){
   const {page,route}=resolve(slug);
   if(route==='/locations')permanentRedirect('/preorder');
   const notice=notices[route];
-  const content=route==='/menu'?<Menu slug={slug?.[1]}/>:route==='/preorder'?<Locations/>:notice?
+  const content=route==='/cart'||route==='/checkout'?
+    <CoffeeCart checkout={route==='/checkout'} store={region.slug}
+      connected={process.env.CRAYS_COFFEE_MEMBER_GRAPHQL_ENABLED==='true'}/>:
+    route==='/menu'?<Menu slug={slug?.[1]}/>:route==='/preorder'?<Locations/>:notice?
     <section className="intro"><p>{notice}</p>
-      {route==='/cart'||route==='/checkout'?<a href={member.cart}>Open Member cart</a>:route==='/account/orders'?<a href={member.commerce}>Open Member commerce</a>:route==='/contact'?<a href="mailto:info@crays.coffee">info@crays.coffee</a>:<a href="/account">My account</a>}
+      {route==='/account/orders'?<a href="/cart">View cart</a>:route==='/contact'?<a href="mailto:info@crays.coffee">info@crays.coffee</a>:<a href="/account">My account</a>}
       <a href="/menu">View menu</a></section>:null;
   if(!page.children.length)return <><main className="fc-panel"><h1>{page.title.split(' |')[0]}</h1>{content}</main><Navigation/></>;
   return <>{page.children.map((node,index)=>
