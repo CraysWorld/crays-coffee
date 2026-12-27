@@ -22,7 +22,9 @@ const uncertain='We couldn’t confirm the change. Review your cart before tryin
 const changed='Your cart or the offer changed. Refresh to see the latest details.';
 
 async function readCart(sdk:Transport){
-  const cart=await sdk.findMemberSharedClubCart();
+  return verifiedCart(await sdk.findMemberSharedClubCart());
+}
+function verifiedCart(cart:Cart|null){
   if(!cart||cart.pendingWrite)throw Error(unavailable);
   if(cart.state==='empty'&&!cart.nativeOrder)return cart;
   if(cart.state==='expired')throw Error('Your cart has expired. Review the current menu.');
@@ -99,8 +101,15 @@ export function CoffeeCart({checkout,store,connected}:{checkout:boolean;store:st
       const result=await sdk.editSavedClubCartLine({displayed:cart,storeSlug:cart.store.slug,
         expectedCartVersion:cart.cartVersion,expectedReceiptId:cart.receiptId,reference:line.variantReference,
         quantity,intentId:crypto.randomUUID(),signal:AbortSignal.timeout(45000),beforeDispatch:()=>{sent=true}});
-      if(result.state!=='confirmed')throw Error(uncertain);
-      setCart(await readCart(sdk));
+      // Member already read back the exact Vendure order and Core receipt.
+      // A new discovery here could return an earlier version of the cart.
+      if(result.state!=='confirmed'||!result.cart)throw Error(uncertain);
+      const next=verifiedCart(result.cart);
+      const saved=next.nativeOrder?.lines.find(item=>item.variantReference===line.variantReference);
+      if(next.store.slug!==cart.store.slug||next.cartVersion!==cart.cartVersion+1||
+         (quantity===null?!!saved:saved?.quantity!==quantity||saved.sku!==line.sku||saved.pickupStore!==store))
+        throw Error(uncertain);
+      setCart(next);
     }catch{setCart(null);setError(sent?uncertain:changed)}
     finally{locked.current=false;setBusy(false)}
   }
