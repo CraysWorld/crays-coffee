@@ -20,19 +20,37 @@ const memberLinks = Object.freeze({
   team: "https://member.crays.world/work/auth/login",
 });
 
-export default async function AccountPage({searchParams}:{searchParams:Promise<{returnTo?:string|string[]}>}) {
+export default async function AccountPage({searchParams}:{searchParams:Promise<{returnTo?:string|string[],interrupted?:string|string[]}>}) {
   const local=coffeeOrigin(await headers());
-  const destination=coffeeReturn((await searchParams).returnTo);
+  const {returnTo,interrupted}=await searchParams;
+  const destination=coffeeReturn(returnTo);
+  const logout=interrupted==='logout';
+  const backLabel=destination.startsWith('/menu#')?'Back to product':({
+    '/':'Coffee home','/cart':'Back to cart','/checkout':'Back to checkout',
+    '/account/orders':'Back to orders','/preorder':'Pickup locations'
+  } as Record<string,string>)[destination]??'Back to menu';
   const login='/auth/login?returnTo='+encodeURIComponent(destination);
   const links=local?{login,signup:login+'&screen_hint=signup',team:memberLinks.team}:memberLinks;
-  const signedIn=local&&(await getExactOidcServerSessionRead())?.status==='ready';
+  const recovering=logout||interrupted==='login';
+  const signedIn=!recovering&&local&&(await getExactOidcServerSessionRead())?.status==='ready';
   const footer = pages["/"].children.find(node => typeof node !== "string" && node.tag === "footer");
   return <>
     <header className={styles.header}>
       <a href="/" aria-label="CRAYS Coffee home"><Image src="/assets/crays-logo-white.svg" alt="CRAYS" width={142} height={40} unoptimized/></a>
       <nav aria-label="Coffee account navigation"><a href="/menu">Menu</a><a href="/">Coffee home</a></nav>
     </header>
-    <div className={styles.frame}><AccountEntry locale="en" links={links} header={null} centralOnly={!local} destination={signedIn?destination:undefined}/></div>
+    {recovering?<main className={styles.recovery}>
+      <section>
+        <h1>{logout?'Sign-out incomplete':'Sign-in incomplete'}</h1>
+        <p>{logout?'You may still be signed in. Check your account before leaving this device.':
+          'You can return to Coffee or try signing in again. No order was placed.'}</p>
+        <div>
+          {local?<a href={logout?'/auth/logout':login}>{logout?'Try signing out again':'Try signing in again'}</a>:
+            <a href={'/account?returnTo='+encodeURIComponent(destination)}>Go to account</a>}
+          <a href={destination}>{backLabel}</a>
+        </div>
+      </section>
+    </main>:<div className={styles.frame}><AccountEntry locale="en" links={links} header={null} centralOnly={!local} destination={signedIn?destination:undefined}/></div>}
     {footer ? renderCoffeeNode(footer, "account.footer") : null}
   </>;
 }
