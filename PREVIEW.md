@@ -4,6 +4,7 @@ Run npm ci with Node 22. Before npm run build, the private release workspace sup
 
 * Copy the original member-original-sdk/src/lib/member-commerce/coffee-public-commerce.ts and coffee-menu.json into src/runtime. Keep both server-only. The menu publication checks SKU, name and gross price against Vendure. It cannot provide a missing offer.
 * Supply src/runtime/region.json with title, country, timezone, seller, slug and locations (an array of editorial names). A display name does not authorize pickup.
+* Supply src/runtime/location-addresses.json from the same private release process. The server maps the published location names to verified public address lines or venue areas. This directory never authorizes checkout.
 * Mount the approved public media in the ignored asset directories listed in .gitignore. Do not copy application credentials or customer data.
 * Provide the existing commerce reader configuration only to the server. An unconfigured build must show the unavailable state and local navigation.
 

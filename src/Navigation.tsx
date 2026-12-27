@@ -1,32 +1,66 @@
 'use client';
 import {usePathname} from 'next/navigation';
-import {useRef, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {shop} from './member';
 import {Menu, UserRound, ShoppingBag, X, Coffee, UsersRound, MessagesSquare, Milk, Snowflake} from 'lucide-react';
 
 export function Navigation(){
   const path=usePathname();
   const account=['/menu','/cart','/preorder','/checkout','/account/orders'].includes(path)?'/account?returnTo='+encodeURIComponent(path):'/account';
-  const dialog=useRef<HTMLDialogElement>(null);
-  return <>
-    <nav className="coffee-nav" aria-label="Coffee">
+  const [open,setOpen]=useState(false);
+  const nav=useRef<HTMLElement>(null);
+  const toggle=useRef<HTMLButtonElement>(null);
+  useEffect(()=>{
+    if(!open)return;
+    const dismiss=(event:Event)=>{
+      if(!nav.current?.contains(event.target as Node))setOpen(false);
+    };
+    document.addEventListener('pointerdown',dismiss);
+    document.addEventListener('focusin',dismiss);
+    return ()=>{
+      document.removeEventListener('pointerdown',dismiss);
+      document.removeEventListener('focusin',dismiss);
+    };
+  },[open]);
+  return <nav className="coffee-nav" aria-label="Coffee" ref={nav}
+    onClick={event=>{if((event.target as Element).closest('a'))setOpen(false)}}
+    onKeyDown={event=>{
+      if(open&&event.key==='Escape'){setOpen(false);toggle.current?.focus()}
+    }}>
       <a href="/" aria-label="CRAYS Coffee home"><img width="92" height="31" src="/assets/crays-logo-white.svg" alt="CRAYS"/></a>
-      <button aria-haspopup="dialog" aria-label="More pages" onClick={()=>dialog.current?.showModal()}><Menu size={21}/></button>
+      <button ref={toggle} aria-controls="coffee-pages" aria-expanded={open}
+        aria-label={open?'Close navigation':'More pages'} onClick={()=>setOpen(!open)}>
+        {open?<X size={21}/>:<Menu size={21}/>}
+      </button>
+      <div id="coffee-pages" hidden={!open}>
+        <div>
+          <a href={shop.menu}>Menu</a><a href="/preorder">Locations</a>
+          <a href={account}>My account</a><a href={shop.cart}>Cart</a>
+          <a href={shop.orders}>Orders</a>
+        </div>
+        <div>
+          <a href="/contact">Contact us</a><a href="/sustainability">Sustainability</a>
+          <a href="/imprint">Imprint</a><a href="/privacy-policy">Privacy Policy</a>
+          <a href="/terms-and-conditions">Terms &amp; Conditions</a>
+        </div>
+        <div className="coffee-social">
+          {[
+            ['instagram','Instagram','https://www.instagram.com/crays_circle/'],
+            ['linkedin','LinkedIn','https://www.linkedin.com/company/crays/'],
+            ['youtube','YouTube','https://www.youtube.com/@CraysCircle'],
+            ['x','X','https://x.com/CraysCircle']
+          ].map(([icon,label,url])=><a key={icon} href={url} target="_blank" rel="noopener noreferrer">
+            <img width="20" height="20" src={'/assets/footer-icons/'+icon+'.svg'} alt={label}/>
+          </a>)}
+        </div>
+      </div>
       <a href="/menu">Menu</a>
       {path==="/"&&<a className="desktop-locations" href="#locations">Locations</a>}
       <a href={account} aria-label="Account"><UserRound size={20}/><span>Account</span></a>
       <a href={shop.cart} aria-label="Coffee cart"><ShoppingBag size={20}/></a>
       {path==="/"&&<a className="desktop-order" href={shop.menu}>Order Now</a>}
       <a href="/preorder">Pickup</a>
-    </nav>
-    <dialog aria-label="Coffee navigation" className="coffee-dialog" ref={dialog}>
-      <button aria-label="Close navigation" onClick={()=>dialog.current?.close()}><X/></button>
-      <a href="/menu">Menu</a><a href="/preorder">Pickup locations</a>
-      <a href={account}>My account</a><a href={shop.cart}>Cart</a>
-      <a href={shop.orders}>Orders</a><a href="/contact">Contact us</a>
-      <a href="/sustainability">Sustainability</a><a href="/privacy-policy">Privacy</a>
-    </dialog>
-  </>;
+    </nav>;
 }
 
 export function Gallery(){

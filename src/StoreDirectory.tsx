@@ -3,6 +3,7 @@ import {cache, Suspense} from 'react';
 import {loadCoffeePublicStoreDirectory, type CoffeePublicStore} from './runtime/coffee-public-commerce';
 import region from './runtime/region.json';
 import {shop} from './member';
+import addresses from './runtime/location-addresses.json';
 
 const directory=cache(loadCoffeePublicStoreDirectory);
 const countryName=new Intl.DisplayNames(['en'],{type:'region'}).of(region.country);
@@ -26,9 +27,7 @@ const serviceLabels={
 async function StoreInformation(){
   const data=await directory();
   const store=data.state==='ready'?regionalStore(data.stores):null;
-  if(!store)return <p role="status">{data.state==='ready'
-    ?'No store is listed for this region yet.'
-    :'We can’t confirm the local store details right now.'}</p>;
+  if(!store)return null;
   const directions=store.directionsUrl?new URL(store.directionsUrl):null;
   const showMap=directions?.protocol==='https:'&&!directions.username&&!directions.password;
   return <div className="store-information">
@@ -48,12 +47,12 @@ export function Locations(){
   return <section className="places region-directory" id="locations">
     <p className="eyebrow">CRAYS Coffee<span> · </span><b>{countryName}</b></p>
     <h2>{region.title}</h2>
-    <div className="directory-status"><Suspense fallback={<p role="status">Checking store details…</p>}>
+    <div className="directory-status"><Suspense fallback={null}>
       <StoreInformation/>
     </Suspense></div>
-    <p className="location-heading">Planned pickup locations</p>
+    <p className="location-heading">Locations</p>
     <ul>{region.locations.map(place=><li key={place}><h3>{place}</h3>
-      <span>Pickup unconfirmed</span></li>)}</ul>
+      <address>{(addresses as Record<string,string>)[place]}</address></li>)}</ul>
     <a href={shop.menu}>View menu</a>
   </section>;
 }

@@ -1,3 +1,4 @@
+import {CoffeeHero,CoffeeActions} from './CoffeeMotion';
 import {headers} from "next/headers";
 import {createElement, type ReactNode} from "react";
 import {Navigation,Gallery,Moments} from "./Navigation";
@@ -39,7 +40,8 @@ export function renderCoffeeNode(node: ElementNode, key: string): ReactNode {
   const children = node.children.map((child, index) => renderCoffeeNode(child, `${key}.${index}`));
   if(node.attributes.className==="ticker")return [<PreviewTicker key={key+".sample"}/>,createElement(node.tag,attributes,...children)];
   if(node.attributes.className==="hero-label label-barrio")return <div key={key} className="hero-label label-barrio"><span>{children}</span><span>Club Rhythm</span></div>;
-  if(node.attributes.className==="hero")return [createElement(node.tag, attributes, ...children), <Moments key={key+".moments"}/>];
+  if(node.attributes.className==="coffee-actions")return <CoffeeActions key={key}/>;
+  if(node.attributes.className==="hero")return [<CoffeeHero key={key}>{children}</CoffeeHero>, <Moments key={key+".moments"}/>];
   if(node.attributes.className==="hero-img")return <picture key={key}>
     <source media="(min-width: 1024px)" srcSet="/assets/optimized/hero-main.jpg"/>
     <img className="hero-img" src={String(attributes.src)} alt="" fetchPriority="high" decoding="async"/>
