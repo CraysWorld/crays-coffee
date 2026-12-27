@@ -57,5 +57,18 @@ export function MemberStock({connected,store,children}:{
     window.addEventListener('pageshow',restore);
     return ()=>{active=false;controller.abort();clearTimeout(timer);window.removeEventListener('pageshow',restore)};
   },[connected,store]);
+  useEffect(()=>{
+    // WebKit can focus the fragment before the stock links settle above it.
+    // Only correct a clipped card while it still owns the return focus.
+    if(snapshot==='loading'||!location.hash.startsWith('#product-'))return;
+    const card=document.getElementById(location.hash.slice(1));
+    if(!card?.matches('.published-menu article'))return;
+    const frame=requestAnimationFrame(()=>{
+      if(document.activeElement!==card)return;
+      const rect=card.getBoundingClientRect();
+      if(rect.top<0&&rect.bottom>0)card.scrollIntoView({block:'start',behavior:'instant'});
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[snapshot]);
   return <Stock.Provider value={snapshot}>{children}</Stock.Provider>;
 }
