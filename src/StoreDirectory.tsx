@@ -36,7 +36,9 @@ async function StoreInformation(){
     <p>{store.addressLine1}, {store.postalCode} {store.city}, {countryName}</p>
     <p>{serviceLabels[store.serviceState]}</p>
     {showMap&&<a href={directions.href} rel="noreferrer">Store directions</a>}
-    {store.serviceState==='open'&&<a href={'/menu/'+store.slug}>View store menu</a>}
+    {/* Core lists active profiles as unknown until the menu request checks admission. */}
+    {(store.serviceState==='open'||store.serviceState==='unknown')&&
+      <a href={'/menu/'+store.slug}>{store.serviceState==='open'?'View store menu':'Check menu availability'}</a>}
   </div>;
 }
 
