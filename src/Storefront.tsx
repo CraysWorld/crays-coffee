@@ -2,7 +2,7 @@ import 'server-only';
 import {cache} from 'react';
 import {loadCoffeePublicCommerce} from './runtime/coffee-public-commerce';
 import {shop} from './member';
-import {publishedMenu} from './PublishedMenu';
+import {browseMenu,publishedMenu} from './PublishedMenu';
 import region from './runtime/region.json';
 
 const menu=cache(loadCoffeePublicCommerce);
@@ -16,5 +16,6 @@ export async function Menu({slug}:{slug?:string}){
     <a href={shop.cart}>View cart</a></div>;
   if(slug && slug!==region.slug)return unavailable;
   // The SDK validates the store directory as part of this same request.
-  return publishedMenu(await menu(region.slug))??unavailable;
+  const offer=await menu(region.slug);
+  return publishedMenu(offer)??browseMenu();
 }

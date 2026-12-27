@@ -110,8 +110,8 @@ body.preorder-page .region-directory .eyebrow{margin:0}
   #top .ticker:hover .ticker-track{animation-play-state:paused}
   #top .sample-ticker,#top .label-barrio span+span{display:block}
   #top .sample-ticker+.ticker,#top .label-barrio span:first-child{display:none}
-  #top .sample-ticker .ticker-track{gap:0}
-  #top .market-line{display:flex;align-items:center;gap:3vw;padding-right:3vw}
+  :is(#top,.menu-cover) .sample-ticker .ticker-track{gap:0}
+  :is(#top,.menu-cover) .market-line{display:flex;align-items:center;gap:3vw;padding-right:3vw}
   .sample-ticker label{position:absolute;right:0;top:0;background:white;display:grid;place-items:center;height:100%;width:40px;color:#00234a;cursor:pointer}
   .sample-ticker label input{position:absolute;opacity:0}
   .sample-ticker label:focus-within{outline:3px solid #064bb5;outline-offset:-4px}
@@ -362,3 +362,75 @@ body.preorder-page .region-directory .eyebrow{margin:0}
 .coffee-records a:first-of-type{background:#00234a;color:white}
 .coffee-records a:is(:hover,:focus-visible){background:#ffe235;color:#00234a}
 .coffee-records a:focus-visible{outline:3px solid #00234a;outline-offset:3px}
+
+/* Menu shares the home wordmark, ticker, typography, footer and floating nav. */
+body.coffee-menu-page{background:#fcf9f2;color:#00234a;padding:0;overflow-x:clip}
+.coffee-catalog{--edge:5vw;--bar:76px;color:#00234a;background:#fcf9f2}
+.menu-cover{position:relative;isolation:isolate;overflow:hidden;background:#041a30;color:white;padding-top:42px}
+.menu-cover:before,.menu-cover:after{content:"";position:absolute;inset:0;z-index:-1}
+.menu-cover:before{width:54%;left:25%;background:url('/assets/optimized/coffee-moments.webp') left 14% /300% auto no-repeat;mask-image:linear-gradient(90deg,transparent,#000 40%,#000 68%,transparent)}
+.menu-cover:after{background:linear-gradient(95deg,#071d35 12%,#02162e60 57%,#06336d88),linear-gradient(0deg,#00173188,transparent)}
+.menu-cover .ticker{position:absolute;height:42px;top:0;inset-inline:0;font-size:clamp(12px,1vw,17px)}
+.menu-cover .ticker-track{height:42px;min-height:0;align-items:center}
+.menu-cover .ticker{min-height:0}
+.menu-cover .ticker:hover .ticker-track{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.menu-cover .ticker-track{animation:none}}
+.menu-cover .sample-ticker{display:block}
+.menu-cover .sample-ticker+.ticker{display:none}
+.menu-cover .ghost-mark{right:-2%;bottom:-12%;width:40%;pointer-events:none}
+.menu-heading{position:relative;z-index:5;padding:clamp(18px,2.2svh,38px) var(--edge);text-align:left}
+.menu-kicker{font-weight:900;text-transform:uppercase;letter-spacing:.14em;font-size:13px}
+.menu-heading h1{font:900 clamp(60px,min(6.8vw,10svh),130px)/1 'Crays Lato',sans-serif;letter-spacing:-.055em;margin:8px 0;color:white}
+.menu-heading h1 span{color:#ff1752}
+.menu-heading a{color:white;display:inline-flex;align-items:center;gap:7px;min-height:44px;font-weight:700;text-decoration:none}
+.menu-heading a:hover{color:#ffdf34}
+.coffee-catalog .published-menu{padding:0 var(--edge) 100px;text-align:left}
+.coffee-catalog .menu-categories{position:sticky;z-index:15;top:0;display:grid;grid-template-columns:repeat(5,1fr);margin:0;gap:10px;padding:16px 0;background:#fcf9f2;border-bottom:1px solid #00234a20}
+.coffee-catalog .menu-categories a{display:flex;align-items:center;justify-content:center;text-align:center;border:1px solid #00234a55;color:#00234a;background:transparent;min-height:44px;padding:0 6px;border-radius:32px;text-decoration:none;font-size:clamp(15px,1.15vw,20px);font-weight:900;transition:background .18s,color .18s}
+.coffee-catalog .menu-categories a:hover{background:#e2ebf5}
+.coffee-catalog .menu-categories a[aria-current]{background:#00234a;color:white}
+.coffee-catalog .category-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.coffee-catalog .browse-state{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:15px;margin-top:12px;color:#40566c}
+.coffee-catalog .browse-state p{margin:0}
+.coffee-catalog .browse-state a{color:#064aab;font-weight:700;text-decoration:underline;text-underline-offset:4px;padding-block:8px}
+.coffee-catalog .published-menu h2{color:#00234a;font-size:clamp(40px,4vw,82px);font-weight:900;letter-spacing:-.045em;line-height:1.04;margin:clamp(20px,3svh,48px) 0 20px;scroll-margin-top:calc(var(--bar) + 22px)}
+.coffee-catalog .published-menu h2:after{content:'.';color:#ff1752}
+.coffee-catalog .items{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:36px 1.35vw;margin:0 0 64px;align-items:start}
+.coffee-catalog .items article{display:flex;flex-direction:column;align-items:stretch;gap:9px;min-width:0;background:transparent;border:0;padding:0;scroll-margin-top:calc(var(--bar) + 22px)}
+.coffee-catalog .items article h3{display:block;min-height:0;font-size:clamp(20px,1.62vw,33px);font-weight:900;line-height:1.1;letter-spacing:-.028em;color:#00234a;margin:5px 0 0}
+.menu-photo{display:block;overflow:hidden;border:0;padding:0;position:relative;cursor:zoom-in;border-radius:20px;aspect-ratio:1;background:#f6ead0}
+.coffee-catalog .menu-photo img{width:100%;height:auto;display:block;border-radius:0}
+.menu-photo svg{position:absolute;bottom:14px;right:14px;width:36px;height:36px;padding:9px;color:#00234a;background:#fff9;border-radius:50%}
+.menu-photo:is(:hover,:focus-visible) svg{color:#00234a;background:#ffdf34}
+@media(prefers-reduced-motion:no-preference){.menu-photo img{transition:transform .35s ease}.menu-photo:hover img{transform:scale(1.045)}}
+.coffee-catalog :is(button,a,summary):focus-visible{outline:3px solid #db0644;outline-offset:3px}
+.menu-lightbox{position:fixed;inset:0;margin:auto;padding:0;border:0;border-radius:22px;max-width:min(90vw,74svh,680px);background:#00234a;color:white}
+.menu-lightbox::backdrop{background:#001527cd}
+body:has(.menu-lightbox[open]){overflow:hidden}
+.menu-lightbox>div{display:flex;align-items:center;text-align:center;justify-content:space-between;padding:12px;font-size:clamp(17px,2vw,24px)}
+.menu-lightbox button{border:0;background:#00234a;color:white;border-radius:50%;display:grid;place-items:center;min-width:44px;height:44px;cursor:pointer}
+.menu-lightbox button:hover{background:#ffdf34;color:#00234a}
+.menu-lightbox .photo-close{position:absolute;top:14px;right:14px}
+.coffee-catalog .items .menu-lightbox img{display:block;width:100%;height:auto;border-radius:0}
+.coffee-menu-page footer.crays-fund-footer{padding-bottom:128px}
+@media(max-width:1023px){
+  .coffee-catalog .items{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .menu-cover .sample-ticker{display:none}
+  .menu-cover .sample-ticker+.ticker{display:block}
+}
+@media(max-width:740px){
+  .coffee-catalog{--edge:4vw;--bar:116px}
+  .coffee-catalog .menu-categories{grid-template-columns:repeat(6,1fr);gap:6px;padding:10px 0}
+  .coffee-catalog .menu-categories a{grid-column:span 2;font-size:14px;padding:0 3px}
+  .coffee-catalog .menu-categories a:nth-child(n+4){grid-column:span 3}
+  .coffee-catalog .items{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 12px;margin-bottom:42px}
+  .coffee-catalog .items article h3{font-size:clamp(17px,4.2vw,22px)}
+  .coffee-catalog .category-heading{flex-direction:column-reverse;align-items:start;gap:0}
+  .coffee-catalog .browse-state{font-size:14px;gap:0 9px}
+  .coffee-catalog .category-heading h2{margin-top:12px}
+  .menu-cover:before{width:86%;left:24%}
+  .menu-cover .ghost-mark{width:60%;bottom:-4%}
+  .menu-heading h1{font-size:13vw}
+  .menu-photo{border-radius:14px}
+  .menu-photo svg{bottom:7px;right:7px;width:28px;height:28px;padding:7px}
+}

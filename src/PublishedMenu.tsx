@@ -5,6 +5,7 @@ import {MemberStock,ProductDetails} from './MemberStock';
 import {AddCoffee} from './Shop';
 import publication from './runtime/coffee-menu.json';
 import region from './runtime/region.json';
+import {Categories,Photo} from './MenuBrowse';
 import {OfferWindow} from './OfferWindow';
 
 const allergenLabels: Record<string, string> = {
@@ -33,6 +34,32 @@ const unit=10**(prices.resolvedOptions().maximumFractionDigits??2);
 const money=(minor:number)=>prices.format(minor/unit);
 const catalog=new Map(publication.products.map(item=>[item.sku,item]));
 const categories=Array.from(new Set(publication.products.map(item=>item.category)));
+
+type Product=typeof publication.products[number];
+function photo(row:Product,eager:boolean){
+  return /^[a-z0-9-]+\.(avif|png|jpeg|webp|jpg)$/i.test(row.image)?
+    <Photo src={'/__crays-coffee/products/'+row.image} name={row.name} eager={eager}/>:
+    <div className="missing-photo">Photo unavailable</div>;
+}
+
+// The same server-side Member product master supplies names and media only.
+// Sale terms always require a fresh offer for this store.
+export function browseMenu(){
+  return <section className="published-menu">
+    <Categories names={categories}/>
+    {categories.map((category,index)=><section key={category}>
+      <div className="category-heading"><h2 id={'category-'+index} tabIndex={-1}>{category}</h2>
+        {index===0&&<div className="browse-state"><p>Online ordering is temporarily unavailable.</p>
+      <a href="/menu">Check again</a></div>}
+      </div>
+      <div className="items">{publication.products.filter(row=>row.category===category).map((row,i)=>
+        <article key={row.sku} id={'product-'+row.sku.slice('CRAYS-COFFEE-'.length)} tabIndex={-1}>
+          {photo(row,index===0&&i<4)}
+          <h3>{row.name}</h3>
+        </article>)}</div>
+    </section>)}
+  </section>;
+}
 
 export function publishedMenu(offer:CoffeePublicCommerceModel){
   const store=offer.selectedStore;
@@ -70,13 +97,12 @@ export function publishedMenu(offer:CoffeePublicCommerceModel){
   })).filter(group=>group.rows.length);
   return <OfferWindow until={until}>
     <MemberStock connected={coffeeCommerceEnabled()}
-      store={{slug:region.slug,seller:region.seller,sellerId:region.sellerId,country:region.country,timezone:region.timezone}}><section className="places published-menu">
+      store={{slug:region.slug,seller:region.seller,sellerId:region.sellerId,country:region.country,timezone:region.timezone}}><section className="published-menu">
     <p>{store.displayName} · {store.sellerLegalName}</p>
     <p>{store.availabilityMessage}</p>
     {bySku.size<entries.length&&<p role="status">Some items are temporarily unavailable.</p>}
     {!groups.length&&<p role="status">No products are currently available.</p>}
-    {groups.length>1&&<nav aria-label="Menu categories">{groups.map(({category},i)=>
-      <a key={category} href={'#category-'+i}>{category}</a>)}</nav>}
+    {groups.length>1&&<Categories names={groups.map(group=>group.category)}/>}
     {groups.map(({category,rows},index)=><section key={category}>
       <h2 id={'category-'+index} tabIndex={-1}>{category}</h2>
       <div className="items">{rows.map(row=>{
@@ -85,10 +111,8 @@ export function publishedMenu(offer:CoffeePublicCommerceModel){
         const nutrition=info.nutrition;
         const packaged=category==='Products'||category==='Soft Drinks';
         const required=info.modifierGroups.some(g=>g.minSelections>0);
-        const showImage=/^[a-z0-9-]+\.(avif|png|jpeg|webp|jpg)$/i.test(row.image);
         return <article key={row.sku} id={'product-'+row.sku.slice('CRAYS-COFFEE-'.length)} tabIndex={-1}>
-          {showImage?<img src={'/__crays-coffee/products/'+row.image} alt="" width="360" height="360" loading="lazy"/>:
-            <div className="missing-photo">Photo unavailable</div>}
+          {photo(row,index===0&&rows.indexOf(row)<4)}
           <h3>{info.displayName}</h3>
           <strong>{money(v.priceWithTax)}</strong>
           <ProductDetails sku={row.sku} shown={{description:info.description,ingredients:info.ingredientNames,allergens:info.allergenCodes}}>
