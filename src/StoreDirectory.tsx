@@ -61,7 +61,7 @@ export function Locations({photos=false}:{photos?:boolean}={}){
         const address=(addresses as Record<string,string>)[place];
         const media=photosByName[place];
         const query=[media?.[2]??place,region.title,address,countryName].join(', ');
-        return <article key={place} id={place.toLowerCase().replaceAll(" ","-")}>
+        return <article tabIndex={-1} key={place} id={place.toLowerCase().replaceAll(" ","-")}>
           {media&&<Photo place name={place==='Beach Club'?media[2]:place} src={'/__crays-coffee/places/'+media[0]} eager={i<5}/>}
           <div className="place-info">
             <h2>{place}</h2><address>{address}</address>

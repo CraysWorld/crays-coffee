@@ -1,4 +1,6 @@
 import 'server-only';
+import region from './runtime/region.json';
+import menu from './runtime/coffee-menu.json';
 import {getAuth0RuntimeConfigState} from './runtime/shared-auth';
 
 const origins=new Set(['https://www.crays.coffee','https://crays.coffee',
@@ -19,10 +21,14 @@ export async function coffeeOrigin(headers:Pick<Headers,'get'>){
     ?origin:null;
 }
 
+// Return to a public card after account access. A fragment grants no pickup or sale.
+const destinations=new Set([
+  '/','/menu','/cart','/preorder','/checkout','/account/orders',
+  ...region.locations.map(place=>'/preorder#'+place.toLowerCase().replaceAll(' ','-')),
+  ...menu.products.map(item=>'/menu#product-'+item.sku.slice('CRAYS-COFFEE-'.length)),
+]);
 export function coffeeReturn(value:unknown){
-  if(typeof value==='string'&&['/','/menu','/cart','/preorder','/checkout','/account/orders'].includes(value))return value;
-  if(typeof value==='string'&&/^\/menu#product-[A-Z0-9-]{1,100}$/.test(value))return value;
-  return '/menu';
+  return typeof value==='string'&&destinations.has(value)?value:'/menu';
 }
 
 // A signed-in stock read is actionable only with the shared cart transport.

@@ -6,7 +6,18 @@ import {Menu, UserRoundCheck, UserRound, ShoppingBag, X, Coffee, UsersRound, Mes
 
 export function Navigation({signedIn}:{signedIn:boolean}){
   const path=usePathname();
-  const account=['/menu','/cart','/preorder','/checkout','/account/orders'].includes(path)?'/account?returnTo='+encodeURIComponent(path):'/account';
+  const [fragment,setFragment]=useState('');
+  useEffect(()=>{
+    const sync=()=>{
+      const card=document.getElementById(location.hash.slice(1));
+      const selector=path==='/preorder'?'.place-list article':path==='/menu'?'.published-menu article':null;
+      setFragment(selector&&card?.matches(selector)?location.hash:'');
+    };
+    sync();
+    window.addEventListener('hashchange',sync);
+    return ()=>window.removeEventListener('hashchange',sync);
+  },[path]);
+  const account=['/menu','/cart','/preorder','/checkout','/account/orders'].includes(path)?'/account?returnTo='+encodeURIComponent(path+fragment):'/account';
   const [open,setOpen]=useState(false);
   const nav=useRef<HTMLElement>(null);
   const toggle=useRef<HTMLButtonElement>(null);

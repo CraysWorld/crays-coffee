@@ -1,8 +1,15 @@
 'use client';
-import {Children,useState,type ReactNode} from 'react';
+import {Children,useEffect,useState,type ReactNode} from 'react';
 
 export function PlaceFilters({groups,children}:{groups:string[];children:ReactNode}){
   const [filter,setFilter]=useState('All');
+  useEffect(()=>{
+    // A hidden place must not remain the destination of the account link.
+    if(filter!=='All'&&location.hash&&!document.getElementById(location.hash.slice(1))){
+      history.replaceState(history.state,'',location.pathname+location.search);
+      window.dispatchEvent(new Event('hashchange'));
+    }
+  },[filter]);
   const cards=Children.toArray(children).filter((_,i)=>filter==='All'||groups[i]===filter);
   return <>
     <div className="place-tools">
