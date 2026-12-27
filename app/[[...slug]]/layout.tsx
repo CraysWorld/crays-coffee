@@ -12,7 +12,7 @@ export default async function Layout({children, params}: Readonly<{
   params: Promise<{slug?: string[]}>;
 }>) {
   const route = `/${((await params).slug ?? []).join("/")}`;
-  if (route==="/preorder" || route==="/menu" || route.startsWith("/menu/")) return <CoffeeDocument bodyClassName="coffee-menu-page">{children}</CoffeeDocument>;
+  if (route==="/cart" || route==="/checkout" || route==="/preorder" || route==="/menu" || route.startsWith("/menu/")) return <CoffeeDocument bodyClassName="coffee-menu-page">{children}</CoffeeDocument>;
   if (!Object.hasOwn(documents, route)) notFound();
   return <CoffeeDocument bodyClassName={documents[route]}>{children}</CoffeeDocument>;
 }

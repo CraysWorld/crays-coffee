@@ -9,6 +9,7 @@ import {Menu, Locations} from "../../src/Storefront";
 import {Navigation} from "../../src/Navigation";
 import {CoffeeCart} from "../../src/Shop";
 import region from "../../src/runtime/region.json";
+import publication from '../../src/runtime/coffee-menu.json';
 import pageData from "../../src/pages.generated.json";
 
 export const dynamic='force-dynamic';
@@ -40,7 +41,8 @@ export default async function Page({params}:Props){
     .then(origin=>origin?getExactOidcServerSessionRead():null)
     .catch(()=>null);
   const signedIn=session?.status==='ready';
-  if(route==='/menu'||route==='/preorder'){
+  const basket=route==='/cart'||route==='/checkout';
+  if(route==='/menu'||route==='/preorder'||basket){
     const pickup=route==='/preorder';
     const home=pageData['/'].children;
     const main=home.find(x=>typeof x!=='string'&&x.tag==='main');
@@ -52,24 +54,28 @@ export default async function Page({params}:Props){
           'className' in node.attributes&&['ticker','ghost-mark'].includes(String(node.attributes.className))?renderCoffeeNode(node,'menu-'+i):null)}
         <div className="menu-heading">
           <div className="menu-kicker"><a href="/"><ArrowLeft size={17} aria-hidden="true"/> Home</a>Be Long Here</div>
-          <h1>{pickup?<><span>Pickup</span> Locations</>:<><span>Coffee</span> Menu</>}</h1>
+          <h1>{pickup?<><span>Pickup</span> Locations</>:<><span>Coffee</span> {basket?(route==='/cart'?'Cart':'Checkout'):'Menu'}</>}</h1>
           {pickup?<div className="pickup-city"><MapPin aria-hidden="true" size={17}/>{region.title}, Malaysia</div>:
             <a href="/preorder"><MapPin aria-hidden="true" size={17}/>{region.title}, Malaysia</a>}
         </div>
       </header>
-      {pickup?<Locations photos/>:<Menu slug={slug?.[1]}/>}
+      {basket?<CoffeeCart checkout={route==='/checkout'} store={region.slug}
+        signedOut={session?.status==='signed_out'} connected={coffeeCommerceEnabled()}>
+        <section className="basket-discover" aria-label="From the menu">
+          <h3>From the menu</h3>
+          <div>{['Cherry Matcha Cloud','Cappuccino','Cold Brew'].map(name=>{
+            const item=publication.products.find(row=>row.name===name);
+            return item&&<a key={item.sku} href={'/menu#product-'+item.sku.slice('CRAYS-COFFEE-'.length)}>
+              <img src={'/__crays-coffee/products/'+item.image} alt="" width="280" height="280"/>
+              {name}
+            </a>;
+          })}</div>
+        </section>
+      </CoffeeCart>:pickup?<Locations photos/>:<Menu slug={slug?.[1]}/>}
     </main>{footer&&renderCoffeeNode(footer,'menu-footer')}<Navigation signedIn={signedIn}/></>;
   }
   const notice=notices[route];
-  const basket=route==='/cart'||route==='/checkout';
-  const signedOut=basket&&coffeeCommerceEnabled()&&session?.status==='signed_out';
-  const content=signedOut?<section className="intro">
-    <p>Sign in with your CRAYS account to view your cart.</p>
-    <a href={'/account?returnTo='+encodeURIComponent(route)}>Sign in</a>
-    <a href="/menu">View menu</a></section>:route==='/cart'||route==='/checkout'?
-    <CoffeeCart checkout={route==='/checkout'} store={region.slug}
-      connected={coffeeCommerceEnabled()}/>:
-    notice?
+  const content=notice?
     <section className={route==='/account/orders'?'coffee-records':'intro'}><p>{notice}</p>
       {route==='/account/orders'?<>
         <a href="https://member.crays.world/personal/club#payments" referrerPolicy="no-referrer">Orders &amp; invoices in CRAYS Member</a>

@@ -2,7 +2,7 @@
 import {Stock,MemberStock} from './MemberStock';
 import region from './runtime/region.json';
 import {useContext,useEffect,useRef,useState} from 'react';
-import {ShoppingBag,Minus,Plus,Trash2} from 'lucide-react';
+import {ArrowRight,MapPin,ReceiptText,Minus,Plus,Trash2} from 'lucide-react';
 
 type Line={variantReference?:string;name:string;sku:string;pickupStore?:string;quantity:number;totalMinorWithTax:number};
 type Cart={state:string;recovery?:string;currency?:string;lines:readonly unknown[];clubSelection?:unknown;store:{slug:string};cartVersion?:number;receiptId?:string;pendingWrite?:unknown;
@@ -82,14 +82,14 @@ export function AddCoffee({item,until,name,image,low,packaged}:{packaged:boolean
     {status==='ready'||status==='saving'?<button type="button" disabled={status==='saving'} onClick={add}>
       {status==='saving'?'Adding…':'Add to cart'}</button>:<>
       <p>{status==='added'?'Added to your cart.':status==='unknown'?uncertain:'This item couldn’t be added. Check your cart and refresh the menu.'}</p>
-      <a href="/cart">View cart</a></>}
+      {status==='added'?<a href="/checkout">Review order</a>:<a href="/cart">View cart</a>}</>}
   </div>;
 }
 
-type CartProps={checkout:boolean;store:string;connected:boolean};
+type CartProps={checkout:boolean;store:string;connected:boolean;signedOut:boolean;children:React.ReactNode};
 export function CoffeeCart(props:CartProps){
-  const basket=<Basket {...props}/>;
-  return props.checkout?<MemberStock connected={props.connected} store={region}>{basket}</MemberStock>:basket;
+  const basket=<Basket {...props} connected={props.connected&&!props.signedOut}/>;
+  return props.checkout?<MemberStock connected={props.connected&&!props.signedOut} store={region}>{basket}</MemberStock>:basket;
 }
 
 // This comparison is for review only. Core must still approve the final order.
@@ -104,7 +104,7 @@ function reviewIssue(line:Line,stock:React.ContextType<typeof Stock>){
   return null;
 }
 
-function Basket({checkout,store,connected}:CartProps){
+function Basket({checkout,store,connected,signedOut,children}:CartProps){
   const stock=useContext(Stock);
   const [cart,setCart]=useState<Cart|null>(null);
   const [error,setError]=useState(connected?'':unavailable);
@@ -149,7 +149,7 @@ function Basket({checkout,store,connected}:CartProps){
     };
   },[connected,store]);
   async function edit(line:Line,quantity:number|null){
-    if(busy||locked.current||checkout||line.pickupStore!==store||!line.variantReference||!cart?.cartVersion||!cart.receiptId)return;
+    if(busy||locked.current||line.pickupStore!==store||!line.variantReference||!cart?.cartVersion||!cart.receiptId)return;
     locked.current=true;
     returnedDuringEdit.current=false;
     setBusy(true);
@@ -189,38 +189,55 @@ function Basket({checkout,store,connected}:CartProps){
   const checking=checkout&&(busy||stock==='loading');
   const unavailableOffer=checkout&&typeof stock==='string';
   const reviewReady=!checkout||(!checking&&!unavailableOffer&&!issues.some(Boolean));
+  const hasItems=!!cart&&!error&&items.length>0;
+  const login='/account?returnTo='+(checkout?'%2Fcheckout':'%2Fcart');
   return <section className="coffee-basket" aria-label="Coffee pickup">
-    <ShoppingBag size={34} aria-hidden="true"/>
-    {error?<p role="status">{error}</p>:!cart?<p role="status">Checking your cart…</p>:
-      !items.length?<p role="status">Your Coffee cart is empty.</p>:<>
-      <h2>{checkout?'Review your pickup':'Coffee for pickup'}</h2>
-      {checkout&&<p>{region.title} · {region.seller}</p>}
-      <ul aria-busy={busy||checking}>{items.map((line,i)=><li key={line.variantReference}>
-        <div><strong>{line.name}</strong><p>Quantity {line.quantity}</p></div>
-        {checkout&&!checking&&issues[i]?<strong role="status">{issues[i]}</strong>:
-          reviewReady&&<strong>{money(line.totalMinorWithTax)}</strong>}
-        {!checkout&&<div className="coffee-quantity">
-          <button disabled={busy||line.quantity<=1} aria-label={'Decrease '+line.name} onClick={()=>edit(line,line.quantity-1)}><Minus size={17}/></button>
-          <span>{line.quantity}</span>
-          <button disabled={busy||line.quantity>=100} aria-label={'Increase '+line.name} onClick={()=>edit(line,line.quantity+1)}><Plus size={17}/></button>
-          <button disabled={busy} aria-label={'Remove '+line.name} onClick={()=>edit(line,null)}><Trash2 size={17}/></button>
-        </div>}
-      </li>)}</ul>
-      {reviewReady?<p className="coffee-subtotal">Coffee subtotal <strong>{money(subtotal)}</strong></p>:
-        checking?<p role="status">Checking prices and availability…</p>:
-        stock==='login'?<a href="/account?returnTo=%2Fcheckout">Sign in to review your order</a>:
-        unavailableOffer?<div role="status"><p>Availability could not be checked.</p>
-          <button type="button" onClick={()=>window.location.reload()}>Check again</button></div>:
-        <p role="status">Review the affected items in your cart before ordering.</p>}
-      {busy&&!checkout&&<p role="status">Updating your cart…</p>}
-      {checkout?<p role="status">Pickup and payment are not available yet. No order has been placed.</p>:
-        !busy&&<a href="/checkout">Review checkout</a>}
-    </>}
-    {lines.length>items.length&&<p>Other items in your CRAYS cart are unchanged.</p>}
-    <div className="coffee-actions">
-      {error&&connected&&<button onClick={()=>window.location.reload()}>Refresh cart</button>}
-      {checkout&&<a href="/cart">Back to cart</a>}
-      <a href="/menu">{items.length?'Add more items':'View menu'}</a>
+    <div>
+      <h2>Your order<span>.</span></h2>
+      {signedOut?<p>Sign in to see your shared CRAYS cart.</p>:
+        error?<p role="status">{error}</p>:!cart?<p role="status">Checking your cart…</p>:
+        !items.length?<p role="status">{lines.length?'No Coffee items in your CRAYS cart.':'Your Coffee cart is empty.'}</p>:
+        <ul aria-busy={busy||checking}>{items.map((line,i)=>{
+          const row=typeof stock==='string'?undefined:stock.get(line.sku);
+          return <li key={line.variantReference}>
+            {row?.name===line.name&&/^[a-z0-9-]+\.(avif|png|jpeg|webp|jpg)$/i.test(row.image)&&
+              <img src={'/__crays-coffee/products/'+row.image} alt="" width="92" height="92"/>}
+            <div className="line-name"><strong>{line.name}</strong><p>Quantity {line.quantity}</p></div>
+            <div className="coffee-quantity">
+              <button disabled={busy||line.quantity<=1} aria-label={'Decrease '+line.name} onClick={()=>edit(line,line.quantity-1)}><Minus size={17}/></button>
+              <span>{line.quantity}</span>
+              <button disabled={busy||line.quantity>=100||(checkout&&(!reviewReady||!!issues[i]))} aria-label={'Increase '+line.name} onClick={()=>edit(line,line.quantity+1)}><Plus size={17}/></button>
+              <button disabled={busy} aria-label={'Remove '+line.name} onClick={()=>edit(line,null)}><Trash2 size={17}/></button>
+            </div>
+            {checkout&&!checking&&issues[i]?<strong className="line-issue" role="status">{issues[i]}</strong>:
+              reviewReady&&<strong>{money(line.totalMinorWithTax)}</strong>}
+          </li>;
+        })}</ul>}
+      {lines.length>items.length&&<p>Other items in your CRAYS cart are unchanged.</p>}
+      {hasItems?<a className="basket-more" href="/menu">Add more items</a>:
+        (error||cart)&&children}
     </div>
+    <aside className="order-summary">
+      <h3>Order summary</h3>
+      <div className="order-info"><MapPin aria-hidden="true"/><div><strong>{region.title}, Malaysia</strong>
+        <a href="/preorder">Pickup locations</a></div></div>
+      {hasItems&&<>
+        {reviewReady?<p className="coffee-subtotal">Coffee subtotal <strong>{money(subtotal)}</strong></p>:
+          checking?<p role="status">Checking prices and availability…</p>:
+          stock==='login'?<a href={login}>Sign in to review your order</a>:
+          unavailableOffer?<div role="status"><p>Availability could not be checked.</p>
+            <button type="button" onClick={()=>window.location.reload()}>Check again</button></div>:
+          <p role="status">Review the affected items in your cart before ordering.</p>}
+        {busy&&!checkout&&<p role="status">Updating your cart…</p>}
+        {checkout&&<p role="status">Pickup and payment are not available yet. No order has been placed.</p>}
+      </>}
+      <div className="order-info"><ReceiptText aria-hidden="true"/><div><strong>{region.seller}</strong>
+        <a href="/account/orders">Orders &amp; invoices</a></div></div>
+      {signedOut?<a className="order-primary" href={login}>Sign in <ArrowRight/></a>:
+        error&&connected?<button className="order-primary" onClick={()=>window.location.reload()}>Refresh cart <ArrowRight/></button>:
+        hasItems&&!checkout&&!busy?<a className="order-primary" href="/checkout">Review checkout <ArrowRight/></a>:
+        !hasItems&&(error||cart)?<a className="order-primary" href="/menu">View menu <ArrowRight/></a>:null}
+      {checkout&&<a className="order-back" href="/cart">Back to cart</a>}
+    </aside>
   </section>;
 }
