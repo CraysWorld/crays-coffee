@@ -101,3 +101,81 @@ body.preorder-page .region-directory .eyebrow{margin:0}
 .coffee-basket :focus-visible,.coffee-add :focus-visible{outline:3px solid #b80039;outline-offset:3px}
 .coffee-add{grid-column:1/-1}
 .coffee-add button{width:100%}
+
+.sample-ticker,.label-barrio span+span,.moments,.coffee-nav .desktop-order,.coffee-nav .desktop-locations{display:none}
+@media(min-width:1024px){
+  /* Reserve the lower edge for the floating navigation and location list. */
+  #top{display:grid;grid-template-columns:minmax(0,1fr);--strip:clamp(195px,min(30svh,52svh - 182px),540px);--ticker:clamp(34px,4.4svh,60px)}
+  #top .ticker,#top .ticker-track{height:var(--ticker);min-height:var(--ticker)}
+  #top .ticker{font-size:clamp(11px,min(1vw,1.56svh),18px);text-transform:uppercase}
+  #top .ticker:hover .ticker-track{animation-play-state:paused}
+  #top .sample-ticker,#top .label-barrio span+span{display:block}
+  #top .sample-ticker+.ticker,#top .label-barrio span:first-child{display:none}
+  #top .sample-ticker .ticker-track{gap:0}
+  #top .market-line{display:flex;align-items:center;gap:3vw;padding-right:3vw}
+  .sample-ticker label{position:absolute;right:0;top:0;background:white;display:grid;place-items:center;height:100%;width:40px;color:#00234a;cursor:pointer}
+  .sample-ticker label input{position:absolute;opacity:0}
+  .sample-ticker label:focus-within{outline:3px solid #064bb5;outline-offset:-4px}
+  .sample-ticker label:after{content:"Ⅱ"}
+  .sample-ticker label:has(:checked):after{content:"▶"}
+  .sample-ticker:has(:checked) .ticker-track{animation-play-state:paused}
+  @media(prefers-reduced-motion:reduce){#top .ticker-track{animation:none}.sample-ticker label{display:none}}
+  #top .hero::before{top:var(--ticker)}
+  #top .coffee-nav{background:#00234a;gap:clamp(10px,1vw,20px);padding:5px 8px 5px 18px;border:1px solid #ffffff36;box-shadow:0 6px 20px #00132f30}
+  #top .coffee-nav :is(button,a):hover{background-color:#ffffff21;border-radius:26px}
+  #top .coffee-nav .desktop-order:hover{background:#ffe968}
+  #top .coffee-nav :focus-visible{outline:3px solid #ffde36;outline-offset:1px;border-radius:24px}
+  #top .moment-strip button{scroll-margin-bottom:90px}
+  #top .hero{order:-3;min-height:0;height:clamp(266px,37svh,650px)}
+  #top .hero-img{transform:scale(1.045);object-position:50% 42%}
+  #top .hero-title{top:31.5%;left:5vw;font-size:clamp(66px,min(8.1vw,9.5svh),150px);line-height:.86}
+  #top :is(.label-life,.label-among,.label-people){top:18%}
+  #top :is(.label-coffee,.label-culture,.label-barrio){bottom:11%}
+  #top :is(.label-life,.label-coffee){left:5vw}
+  #top .hero-label{font-size:clamp(10px,min(.8vw,1.12svh),14px);padding:.55em .9em}
+  #top .ghost-mark{width:min(53vw,73svh);bottom:-12%;right:-5vw}
+  #top .hero::after{bottom:11%;right:5vw;padding:12px 18px;font-size:clamp(10px,.8vw,14px)}
+  #top .culture-section{padding-bottom:clamp(56px,6vw,112px)}
+  #top .region-directory{order:-1;min-height:max(182px,calc(52svh - var(--strip) + 1vh))}
+  #top .directory-status>p[role=status]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #top .directory-status:has(.store-information){margin-top:14px}
+
+  #top .hero-overlay{background:radial-gradient(circle,#ffffff2e,transparent 34%),linear-gradient(90deg,rgba(0,35,74,.3),rgba(0,35,74,.06))}
+  #top .hero::after{content:"FOREST CITY / MALAYSIA / COFFEE";max-width:none}
+  #top .coffee-nav a.desktop-locations{display:inline-flex}
+  #top .coffee-nav a.desktop-order{display:inline-flex;color:#00234a;background:#ffdf34;border-radius:26px;padding:0 24px}
+  #top .coffee-nav a:last-child,#top .coffee-nav a span{display:none}
+  #top .coffee-gallery-wrap{display:none}
+  .moments{position:relative;display:block;order:-2;color:white;background:linear-gradient(110deg,#0643a5,#0768dc 55%,#0845a8)}
+  .moments header{min-height:clamp(80px,11svh,165px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:8px 5vw}
+  .moments header p{font:900 clamp(11px,1.36svh,16px) var(--font-body);letter-spacing:.15em;text-transform:uppercase;margin:0 0 6px;color:#fff}
+  .moments header p:after{content:"";display:block;width:40px;height:3px;background:#ff1753;margin-top:5px}
+  .moments header h2{color:white;font:900 clamp(34px,min(4vw,4.9svh),80px)/1.04 var(--font-display);letter-spacing:-.032em;margin:0;text-transform:none}
+  .moment-strip{display:flex;height:var(--strip);overflow:hidden}
+  .moment-strip button{display:flex;flex-direction:column;justify-content:end;align-items:start;gap:10px;flex:1 1 0;min-width:0;position:relative;isolation:isolate;overflow:hidden;border:0;border-radius:0;background:#132334;color:white;text-align:left;cursor:pointer;padding:0;container-type:inline-size}
+  .moment-strip button[aria-pressed=true]{flex-grow:2}
+  .moment-strip button:before,.moment-strip button:after{content:"";position:absolute;z-index:-1}
+  .moment-strip button:before{width:max(102cqw,102%);height:auto;min-width:calc(var(--strip) * 1.02);aspect-ratio:1;left:50%;top:50%;transform:translate(-50%,-50%);background:url('/assets/optimized/coffee-moments.webp') 0 0/300% 200% no-repeat}
+  .moment-strip button:nth-child(2):before{background-position:50% 0;left:50%;transform:translate(-50%,-50%) translateX(min(0px,50cqw - var(--strip) * .51))}
+  .moment-strip button:nth-child(3):before{background-position:100% 0}
+  .moment-strip button:nth-child(4):before{background-position:0 100%}
+  .moment-strip button:nth-child(5):before{background-position:50% 100%}
+  .moment-strip button:after{inset:0;background:linear-gradient(transparent 35%,#040c16d9);border-right:1px solid #ffffff50}
+  .moment-strip span{font:900 clamp(16px,min(1.48vw,2.15svh),32px)/1.04 var(--font-display);text-transform:uppercase;margin:0 0 min(2vw,2.4svh) 2.4vw}
+  .moment-strip svg{color:#ff1651;margin-left:2.4vw;width:clamp(28px,2.2vw,48px);height:auto}
+  .moment-strip button:focus-visible{outline:4px solid #ffdf34;outline-offset:-5px}
+  #top .region-directory .eyebrow span,#top .region-directory li span{display:none}
+  #top .region-directory .eyebrow b{display:block;position:absolute;top:calc(100% + clamp(49px,min(5.6vw,6.9svh),110px));color:#00234a;letter-spacing:.24em}
+  #top .places.region-directory{display:grid;grid-template-columns:29% 1fr;grid-template-rows:auto auto auto;align-content:center;text-align:left;padding:clamp(14px,2svh,42px) 5vw 78px;background:#fcf9f2}
+  #top .region-directory .eyebrow{position:relative;grid-area:1/1;margin:0;font-weight:800}
+  #top .places.region-directory h2{grid-area:2/1;font-size:clamp(40px,min(4.6vw,5.9svh),90px);margin:4px 0 22px;line-height:1;letter-spacing:-.04em}
+  #top .region-directory .location-heading{grid-area:1/2;margin:0;border-left:1px solid #adb4bc;padding-left:3vw}
+  #top .places.region-directory ul{grid-area:2/2;display:flex;justify-content:space-between;margin:0 0 8px;padding:5px 0 5px 3vw;border-left:1px solid #adb4bc;align-items:center}
+  #top .places.region-directory li{display:block;padding:8px 0;border:0;border-radius:0;background:none}
+  #top .places.region-directory li+li{border-left:1px solid #adb4bc;padding-left:1.75vw}
+  #top .places.region-directory li h3{font-size:clamp(16px,1.45vw,32px);letter-spacing:-.02em}
+  #top .region-directory .directory-status{grid-area:3/2;align-self:center;padding-left:3vw}
+  #top .region-directory .directory-status>p{margin:0}
+  #top .region-directory>a{display:none}
+  @media(prefers-reduced-motion:no-preference){.moment-strip button{transition:flex-grow .48s cubic-bezier(.22,.7,.25,1)}}
+}

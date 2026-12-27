@@ -46,11 +46,11 @@ async function StoreInformation(){
 // hours or menu into five independent pickup promises.
 export function Locations(){
   return <section className="places region-directory" id="locations">
-    <p className="eyebrow">CRAYS Coffee · {countryName}</p>
+    <p className="eyebrow">CRAYS Coffee<span> · </span><b>{countryName}</b></p>
     <h2>{region.title}</h2>
-    <Suspense fallback={<p role="status">Checking store details…</p>}>
+    <div className="directory-status"><Suspense fallback={<p role="status">Checking store details…</p>}>
       <StoreInformation/>
-    </Suspense>
+    </Suspense></div>
     <p className="location-heading">Planned pickup locations</p>
     <ul>{region.locations.map(place=><li key={place}><h3>{place}</h3>
       <span>Pickup unconfirmed</span></li>)}</ul>
