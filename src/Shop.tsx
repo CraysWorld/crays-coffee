@@ -94,20 +94,24 @@ export function CoffeeCart({checkout,store,connected}:{checkout:boolean;store:st
     if(!connected)return;
     let active=true;
     let reading=false;
+    let refreshRequested=false;
     // Member may have changed the same order while Coffee was in the background.
     // Re-read only. Never replay a command or race a pending edit.
     const load=async()=>{
-      if(reading||locked.current||document.hidden)return;
+      if(locked.current||document.hidden)return;
+      if(reading){refreshRequested=true;return}
+      refreshRequested=false;
       reading=true;
       setBusy(true);
       try{
         const data=await readCart(await api());
-        if(active){setCart(data);setError('')}
+        if(active&&!refreshRequested){setCart(data);setError('')}
       }catch(e){
-        if(active){setCart(null);setError(message(e))}
+        if(active&&!refreshRequested){setCart(null);setError(message(e))}
       }finally{
         reading=false;
-        if(active)setBusy(false);
+        if(active&&refreshRequested)void load();
+        else if(active)setBusy(false);
       }
     };
     void load();

@@ -41,6 +41,7 @@ export function MemberStock({connected,store,children}:{
   useEffect(()=>{
     if(!connected)return;
     let active=true;
+    let refreshRequested=false;
     let pending:AbortController|undefined;
     async function read(signal:AbortSignal):Promise<Snapshot>{
       const response=await fetch('/api/crays/member/coffee',{
@@ -73,19 +74,23 @@ export function MemberStock({connected,store,children}:{
       return listings;
     }
     async function refresh(){
-      if(document.hidden||pending)return;
+      if(document.hidden)return;
+      // A return from Member can invalidate an in-flight snapshot.
+      if(pending){refreshRequested=true;return}
+      refreshRequested=false;
       const controller=new AbortController();
       pending=controller;
       const timer=setTimeout(()=>controller.abort(),8000);
       setSnapshot('loading');
       try{
         const result=await read(controller.signal);
-        if(active)setSnapshot(result);
+        if(active&&!refreshRequested)setSnapshot(result);
       }catch{
-        if(active)setSnapshot('offline');
+        if(active&&!refreshRequested)setSnapshot('offline');
       }finally{
         clearTimeout(timer);
         pending=undefined;
+        if(active&&refreshRequested)void refresh();
       }
     }
     void refresh();
