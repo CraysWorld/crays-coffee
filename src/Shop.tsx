@@ -4,7 +4,7 @@ import {useContext,useEffect,useRef,useState} from 'react';
 import {ShoppingBag,Minus,Plus,Trash2} from 'lucide-react';
 
 type Line={variantReference?:string;name:string;sku:string;pickupStore?:string;quantity:number;totalMinorWithTax:number};
-type Cart={state:string;store:{slug:string};cartVersion?:number;receiptId?:string;pendingWrite?:unknown;
+type Cart={state:string;recovery?:string;currency?:string;lines:readonly unknown[];clubSelection?:unknown;store:{slug:string};cartVersion?:number;receiptId?:string;pendingWrite?:unknown;
   nativeOrder?:{currency:string;lines:Line[];totalMinorWithTax:number}|null};
 type Change={state:string;cart?:Cart};
 type Item={variant:string;sku:string;unitGrossMinor:number};
@@ -21,19 +21,25 @@ const unavailable='We can’t load your cart right now. Please try again later.'
 const uncertain='We couldn’t confirm the change. Review your cart before trying again.';
 const changed='Your cart or the offer changed. Refresh to see the latest details.';
 
-async function readCart(sdk:Transport){
-  return verifiedCart(await sdk.findMemberSharedClubCart());
+async function readCart(sdk:Transport,action:'view'|'add'='view'){
+  const cart=await sdk.findMemberSharedClubCart();
+  // Only an explicit addition can start over. The shared SDK re-reads Core's
+  // replacement plan and checks the receipt and native order before success.
+  if(action==='add'&&cart?.state==='expired'&&cart.recovery==='add_item_to_replace_expired_cart'&&
+     cart.currency==='USD'&&!cart.pendingWrite&&!cart.nativeOrder&&!cart.clubSelection&&
+     cart.lines.length===0&&cart.cartVersion===undefined&&cart.receiptId===undefined)return cart;
+  return verifiedCart(cart);
 }
 function verifiedCart(cart:Cart|null){
   if(!cart||cart.pendingWrite)throw Error(unavailable);
   if(cart.state==='empty'&&!cart.nativeOrder)return cart;
-  if(cart.state==='expired')throw Error('Your cart has expired. Review the current menu.');
+  if(cart.state==='expired')throw Error('Your cart has expired. Add an item from the menu to start a new cart.');
   if(cart.state!=='ready'||!cart.nativeOrder||cart.nativeOrder.currency!=='USD'||
     !cart.cartVersion||!cart.receiptId)throw Error(changed);
   return cart;
 }
 function message(e:unknown){
-  if(e instanceof Error&&[changed,unavailable,'Your cart has expired. Review the current menu.'].includes(e.message))return e.message;
+  if(e instanceof Error&&[changed,unavailable,'Your cart has expired. Add an item from the menu to start a new cart.'].includes(e.message))return e.message;
   return unavailable;
 }
 
@@ -55,7 +61,7 @@ export function AddCoffee({item,until,name,image,low,packaged}:{packaged:boolean
     setStatus('saving');
     let sent=false;
     try{
-      const sdk=await api(),cart=await readCart(sdk);
+      const sdk=await api(),cart=await readCart(sdk,'add');
       if(Date.now()>=until)throw Error(changed);
       await sdk.addCoffeeToSavedMemberCart(cart,{...item,quantity:1,intentId:crypto.randomUUID(),
         signal:AbortSignal.timeout(45000),beforeDispatch:async()=>{
