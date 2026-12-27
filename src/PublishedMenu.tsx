@@ -1,4 +1,5 @@
 import 'server-only';
+import {coffeeCommerceEnabled} from './coffee-auth';
 import type {CoffeePublicCommerceModel} from './runtime/coffee-public-commerce';
 import {MemberStock} from './MemberStock';
 import {AddCoffee} from './Shop';
@@ -68,7 +69,7 @@ export function publishedMenu(offer:CoffeePublicCommerceModel){
     category,rows:publication.products.filter(row=>row.category===category&&bySku.has(row.sku))
   })).filter(group=>group.rows.length);
   return <OfferWindow until={until}>
-    <MemberStock connected={process.env.CRAYS_COFFEE_MEMBER_GRAPHQL_ENABLED==='true'}
+    <MemberStock connected={coffeeCommerceEnabled()}
       store={{slug:region.slug,seller:region.seller,sellerId:region.sellerId,country:region.country,timezone:region.timezone}}><section className="places published-menu">
     <p>{store.displayName} · {store.sellerLegalName}</p>
     <p>{store.availabilityMessage}</p>

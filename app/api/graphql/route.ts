@@ -1,5 +1,5 @@
 import type {NextRequest} from 'next/server';
-import {coffeeOrigin} from '../../../src/coffee-auth';
+import {coffeeCommerceEnabled,coffeeOrigin} from '../../../src/coffee-auth';
 import {getExactOidcServerSessionRead} from '../../../src/runtime/shared-auth';
 
 export const runtime='nodejs';
@@ -14,8 +14,7 @@ function unavailable(){
 export async function POST(request:NextRequest){
   try{
     const origin=coffeeOrigin(request.headers);
-    if(!origin||process.env.CRAYS_GRAPHQL_ENABLED!=='true'||
-      process.env.CRAYS_COFFEE_MEMBER_GRAPHQL_ENABLED!=='true')return unavailable();
+    if(!origin||!coffeeCommerceEnabled())return unavailable();
     if(request.nextUrl.search||request.headers.get('origin')!==origin||
       request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json'){
       return Response.json({errors:[{message:'Invalid cart request.',extensions:{code:'BAD_USER_INPUT'}}]},

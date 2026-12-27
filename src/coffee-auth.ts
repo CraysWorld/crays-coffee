@@ -21,3 +21,9 @@ export function coffeeReturn(value:unknown){
   if(typeof value==='string'&&/^\/menu#product-[A-Z0-9-]{1,100}$/.test(value))return value;
   return '/menu';
 }
+
+// A signed-in stock read is actionable only with the shared cart transport.
+export function coffeeCommerceEnabled(){
+  return process.env.CRAYS_COFFEE_MEMBER_GRAPHQL_ENABLED==='true' &&
+    process.env.CRAYS_GRAPHQL_ENABLED==='true';
+}

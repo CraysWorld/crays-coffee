@@ -1,5 +1,5 @@
 import {headers} from 'next/headers';
-import {coffeeOrigin} from '../../src/coffee-auth';
+import {coffeeCommerceEnabled,coffeeOrigin} from '../../src/coffee-auth';
 import {getExactOidcServerSessionRead} from '../../src/runtime/shared-auth';
 import type {Metadata} from "next";
 import {notFound,permanentRedirect} from "next/navigation";
@@ -36,13 +36,13 @@ export default async function Page({params}:Props){
   if(route==='/locations')permanentRedirect('/preorder');
   const notice=notices[route];
   const basket=route==='/cart'||route==='/checkout';
-  const signedOut=basket&&coffeeOrigin(await headers())&&(await getExactOidcServerSessionRead())?.status==='signed_out';
+  const signedOut=basket&&coffeeCommerceEnabled()&&coffeeOrigin(await headers())&&(await getExactOidcServerSessionRead())?.status==='signed_out';
   const content=signedOut?<section className="intro">
     <p>Sign in with your CRAYS account to view your cart.</p>
     <a href={'/account?returnTo='+encodeURIComponent(route)}>Sign in</a>
     <a href="/menu">View menu</a></section>:route==='/cart'||route==='/checkout'?
     <CoffeeCart checkout={route==='/checkout'} store={region.slug}
-      connected={process.env.CRAYS_COFFEE_MEMBER_GRAPHQL_ENABLED==='true'}/>:
+      connected={coffeeCommerceEnabled()}/>:
     route==='/menu'?<Menu slug={slug?.[1]}/>:route==='/preorder'?<Locations/>:notice?
     <section className="intro"><p>{notice}</p>
       {route==='/account/orders'?<a href="/cart">View cart</a>:route==='/contact'?<a href="mailto:info@crays.coffee">info@crays.coffee</a>:<a href="/account">My account</a>}

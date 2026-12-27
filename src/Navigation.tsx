@@ -95,12 +95,18 @@ const moments=[
 export function Moments(){
   const [active,select]=useState(2);
   const group=useRef<HTMLDivElement>(null);
+  const pointer=useRef<{x:number;y:number}|null>(null);
   return <div className="moments">
     <header><p>Life at CRAYS</p><h2>Coffee among friends.</h2></header>
     <div className="moment-strip" role="group" aria-label="Coffee moments" ref={group}>
       {moments.map(([title,line,Icon],index)=>
         <button key={title} type="button" aria-pressed={active===index}
-          onPointerEnter={event=>{if(event.pointerType==='mouse')select(index)}}
+          onPointerMove={({pointerType,clientX:x,clientY:y})=>{
+            // A resizing panel can pass under a stationary mouse during keyboard navigation.
+            if(pointerType!=='mouse'||(pointer.current?.x===x && pointer.current.y===y))return;
+            pointer.current={x,y};
+            select(index);
+          }}
           onFocus={()=>select(index)} onClick={()=>select(index)}
           onKeyDown={event=>{
             const last=moments.length-1;

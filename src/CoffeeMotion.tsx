@@ -13,10 +13,11 @@ function follow(event:PointerEvent<HTMLElement>){
   const rect=hero.getBoundingClientRect();
   const x=(event.clientX-rect.left)/rect.width-.5;
   const y=(event.clientY-rect.top)/rect.height-.5;
-  // Original Coffee pointer offsets. Inherited CSS variables keep the SVG server-rendered.
-  hero.style.setProperty('--crays-x',x*36+'px');
-  hero.style.setProperty('--crays-y',y*24+'px');
-  hero.style.setProperty('--crays-r',x*2-1.5+'deg');
+  // Keep the photo subtle while the wordmark follows the pointer across the hero.
+  const desktop=rect.width>=1024;
+  hero.style.setProperty('--crays-x',x*(desktop?Math.min(168,rect.width*.089):36)+'px');
+  hero.style.setProperty('--crays-y',y*(desktop?Math.min(90,rect.height*.22):24)+'px');
+  hero.style.setProperty('--crays-r',x*(desktop?6:2)-1.5+'deg');
   hero.style.setProperty('--hero-img-x',x*-16+'px');
   hero.style.setProperty('--hero-img-y',y*-12+'px');
   hero.style.setProperty('--hero-overlay-x',50+x*8+'%');
