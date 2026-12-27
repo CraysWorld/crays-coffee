@@ -18,6 +18,7 @@ export type Transport={
 const api=async():Promise<Transport>=>import('./runtime/shared-cart');
 const usd=new Intl.NumberFormat('en',{style:'currency',currency:'USD',currencyDisplay:'code'});
 const money=(n:number)=>usd.format(n/100);
+const retailStore='crays-retail-forest-city';
 const unavailable='We can’t load your cart right now. Please try again later.';
 const uncertain='We couldn’t confirm the change. Review your cart before trying again.';
 const changed='Your cart or the offer changed. Refresh to see the latest details.';
@@ -55,7 +56,7 @@ export function AddCoffee({item,until,name,image,low,packaged}:{packaged:boolean
   const connected=matched&&
     (offer.stock==='IN_STOCK'||offer.stock==='LOW_STOCK');
   const locked=useRef(false);
-  const [status,setStatus]=useState<'ready'|'saving'|'added'|'unknown'|'failed'>('ready');
+  const [status,setStatus]=useState<'ready'|'saving'|'added'|'unknown'|'failed'|'store'>('ready');
   async function add(){
     if(locked.current||!connected)return;
     locked.current=true;
@@ -64,6 +65,12 @@ export function AddCoffee({item,until,name,image,low,packaged}:{packaged:boolean
     try{
       const sdk=await api(),cart=await readCart(sdk,'add');
       if(Date.now()>=until)throw Error(changed);
+      // A variant already assigned to Store cannot be moved by a Coffee add.
+      if(cart?.nativeOrder?.lines.some(line=>line.pickupStore===retailStore&&
+        line.variantReference===item.variant&&line.sku===item.sku)){
+        setStatus('store');
+        return;
+      }
       await sdk.addCoffeeToSavedMemberCart(cart,{...item,quantity:1,intentId:crypto.randomUUID(),
         signal:AbortSignal.timeout(45000),beforeDispatch:async()=>{
           if(Date.now()>=until)throw Error(changed);
@@ -81,7 +88,7 @@ export function AddCoffee({item,until,name,image,low,packaged}:{packaged:boolean
     <p>{packaged?(limited?'Low stock':'In stock'):(limited?'Limited availability':'Available for pickup')}</p>
     {status==='ready'||status==='saving'?<button type="button" disabled={status==='saving'} onClick={add}>
       {status==='saving'?'Adding…':'Add to cart'}</button>:<>
-      <p>{status==='added'?'Added to your cart.':status==='unknown'?uncertain:'This item couldn’t be added. Check your cart and refresh the menu.'}</p>
+      <p>{status==='store'?'Already in your cart for CRAYS Store pickup.':status==='added'?'Added to your cart.':status==='unknown'?uncertain:'This item couldn’t be added. Check your cart and refresh the menu.'}</p>
       {status==='added'?<a href="/checkout">Review order</a>:<a href="/cart">View cart</a>}</>}
   </div>;
 }
@@ -184,6 +191,7 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
   }
   const lines=cart?.nativeOrder?.lines??[];
   const items=lines.filter(line=>line.pickupStore===store);
+  const retail=lines.filter(line=>line.pickupStore===retailStore);
   const subtotal=items.reduce((sum,line)=>sum+line.totalMinorWithTax,0);
   const issues=checkout?items.map(line=>reviewIssue(line,stock)):[];
   const checking=checkout&&(busy||stock==='loading');
@@ -196,7 +204,7 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
       <h2>Your order<span>.</span></h2>
       {signedOut?<p>Sign in to see your shared CRAYS cart.</p>:
         error?<p role="status">{error}</p>:!cart?<p role="status">Checking your cart…</p>:
-        !items.length?<p role="status">{lines.length?'No Coffee items in your CRAYS cart.':'Your Coffee cart is empty.'}</p>:
+        !items.length?<p role="status">{lines.length?'No items for CRAYS Coffee pickup.':'Your Coffee cart is empty.'}</p>:
         <ul aria-busy={busy||checking}>{items.map((line,i)=>{
           const row=typeof stock==='string'?undefined:stock.get(line.sku);
           return <li key={line.variantReference}>
@@ -213,7 +221,15 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
               reviewReady&&<strong>{money(line.totalMinorWithTax)}</strong>}
           </li>;
         })}</ul>}
-      {lines.length>items.length&&<p>Other items in your CRAYS cart are unchanged.</p>}
+      {!checkout&&retail.length>0&&<section className="store-lines" aria-label="CRAYS Store pickup">
+        <h3>CRAYS Store</h3>
+        <p>These items stay in your cart when you check out at Coffee.</p>
+        <ul aria-busy={busy}>{retail.map(line=><li key={line.variantReference}>
+          <span>{line.quantity} × {line.name}</span>
+          <strong>{money(line.totalMinorWithTax)}</strong>
+        </li>)}</ul>
+      </section>}
+      {lines.length>items.length+(checkout?0:retail.length)&&<p>Other items in your CRAYS cart are unchanged.</p>}
       {hasItems?<a className="basket-more" href="/menu">Add more items</a>:
         (error||cart)&&children}
     </div>

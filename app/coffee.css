@@ -496,6 +496,14 @@ body:has(.menu-lightbox[open]){overflow:hidden}
 .coffee-basket .coffee-subtotal{justify-content:space-between;font-size:21px;margin:0}
 .coffee-basket ul{margin:24px 0 16px;list-style:none;padding:0;border-bottom:1px solid #00234a29}
 .coffee-basket li{display:flex;align-items:center;gap:16px;flex-wrap:wrap;border-top:1px solid #00234a29;padding:20px 0}
+.store-lines{margin-top:32px;padding:24px;border-radius:20px;background:#00234a09}
+.store-lines h3{font-size:26px}
+.store-lines p{font-size:16px}
+.coffee-basket .store-lines ul{margin:16px 0 0;border-bottom:0}
+.coffee-basket .store-lines li{padding:14px 0;justify-content:space-between}
+.store-lines li span{flex:1 1 144px}
+.store-lines li strong{font-variant-numeric:tabular-nums}
+.coffee-basket .store-lines li:last-child{padding-bottom:0}
 .coffee-basket li img{border-radius:16px;object-fit:cover}
 .line-name{flex:1 1 124px;font-size:21px}
 .line-name p{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
