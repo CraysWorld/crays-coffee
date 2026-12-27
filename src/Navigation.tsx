@@ -34,6 +34,7 @@ export function Navigation(){
       </button>
       <div id="coffee-pages" hidden={!open}>
         <div>
+          {path!=="/"&&<a href="/">Home</a>}
           <a href={shop.menu}>Menu</a><a href="/preorder">Locations</a>
           <a href={account}>My account</a><a href={shop.cart}>Cart</a>
           <a href={shop.orders}>Orders</a>
@@ -54,12 +55,12 @@ export function Navigation(){
           </a>)}
         </div>
       </div>
-      <a href="/menu">Menu</a>
+      {path==="/preorder"?<a href="/">Home</a>:<a href="/menu">Menu</a>}
       {path==="/"&&<a className="desktop-locations" href="#locations">Locations</a>}
       <a href={account} aria-label="Account"><UserRound size={20}/><span>Account</span></a>
       <a href={shop.cart} aria-label="Coffee cart"><ShoppingBag size={20}/></a>
       {path==="/"&&<a className="desktop-order" href={shop.menu}>Order Now</a>}
-      <a href="/preorder">Pickup</a>
+      {path==="/preorder"?<a href="/menu">View menu</a>:<a href="/preorder">Pickup</a>}
     </nav>;
 }
 

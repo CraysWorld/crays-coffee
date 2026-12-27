@@ -24,7 +24,7 @@ export function Categories({names}:{names:string[]}){
   </nav>;
 }
 
-export function Photo({name,src,eager}:{name:string;src:string;eager:boolean}){
+export function Photo({name,src,eager,place=false}:{place?:boolean;name:string;src:string;eager:boolean}){
   const dialog=useRef<HTMLDialogElement>(null);
   const [slide,setSlide]=useState<{name:string;src:string}|null>(null);
   function move(delta:number){
@@ -40,7 +40,7 @@ export function Photo({name,src,eager}:{name:string;src:string;eager:boolean}){
       <img src={src} alt={name} width="480" height="480" loading={eager?'eager':'lazy'}/>
       <Maximize2 size={18} aria-hidden="true"/>
     </button>
-    <dialog className="menu-lightbox" aria-label="Product photos" ref={dialog} onClose={()=>setSlide(null)}
+    <dialog className="menu-lightbox" aria-label={place?'Location photos':'Product photos'} ref={dialog} onClose={()=>setSlide(null)}
       onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close()}}
       onKeyDown={e=>{if(e.key==='ArrowRight')move(1);if(e.key==='ArrowLeft')move(-1)}}>
       <button className="photo-close" aria-label="Close photo" onClick={()=>dialog.current?.close()}><X/></button>

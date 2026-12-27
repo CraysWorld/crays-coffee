@@ -1,4 +1,4 @@
-import {MapPin} from 'lucide-react';
+import {ArrowLeft,MapPin} from 'lucide-react';
 import {headers} from 'next/headers';
 import {coffeeCommerceEnabled,coffeeOrigin} from '../../src/coffee-auth';
 import {getExactOidcServerSessionRead} from '../../src/runtime/shared-auth';
@@ -35,22 +35,24 @@ export default async function Page({params}:Props){
   const {slug}=await params;
   const {page,route}=resolve(slug);
   if(route==='/locations')permanentRedirect('/preorder');
-  if(route==='/menu'){
+  if(route==='/menu'||route==='/preorder'){
+    const pickup=route==='/preorder';
     const home=pageData['/'].children;
     const main=home.find(x=>typeof x!=='string'&&x.tag==='main');
     const hero=main&&typeof main!=='string'?main.children.find(x=>typeof x!=='string'&&x.attributes.className==='hero'):null;
     const footer=home.find(x=>typeof x!=='string'&&x.tag==='footer');
     return <><main className="coffee-catalog">
-      <header className="menu-cover">
+      <header className={pickup?"menu-cover pickup-cover":"menu-cover"}>
         {hero&&typeof hero!=='string'&&hero.children.map((node,i)=>typeof node!=='string'&&
           'className' in node.attributes&&['ticker','ghost-mark'].includes(String(node.attributes.className))?renderCoffeeNode(node,'menu-'+i):null)}
         <div className="menu-heading">
-          <div className="menu-kicker">Life among people</div>
-          <h1><span>Coffee</span> Menu</h1>
-          <a href="/preorder"><MapPin aria-hidden="true" size={17}/>{region.title}, Malaysia</a>
+          <div className="menu-kicker"><a href="/"><ArrowLeft size={17} aria-hidden="true"/> Home</a>Life among people</div>
+          <h1>{pickup?<><span>Pickup</span> Locations</>:<><span>Coffee</span> Menu</>}</h1>
+          {pickup?<div className="pickup-city"><MapPin aria-hidden="true" size={17}/>{region.title}, Malaysia</div>:
+            <a href="/preorder"><MapPin aria-hidden="true" size={17}/>{region.title}, Malaysia</a>}
         </div>
       </header>
-      <Menu slug={slug?.[1]}/>
+      {pickup?<Locations photos/>:<Menu slug={slug?.[1]}/>}
     </main>{footer&&renderCoffeeNode(footer,'menu-footer')}<Navigation/></>;
   }
   const notice=notices[route];
@@ -62,7 +64,7 @@ export default async function Page({params}:Props){
     <a href="/menu">View menu</a></section>:route==='/cart'||route==='/checkout'?
     <CoffeeCart checkout={route==='/checkout'} store={region.slug}
       connected={coffeeCommerceEnabled()}/>:
-    route==='/preorder'?<Locations/>:notice?
+    notice?
     <section className={route==='/account/orders'?'coffee-records':'intro'}><p>{notice}</p>
       {route==='/account/orders'?<>
         <a href="https://member.crays.world/personal/club#payments" referrerPolicy="no-referrer">Orders &amp; invoices in CRAYS Member</a>

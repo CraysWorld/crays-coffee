@@ -2,6 +2,9 @@ import 'server-only';
 import {cache, Suspense} from 'react';
 import {loadCoffeePublicStoreDirectory, type CoffeePublicStore} from './runtime/coffee-public-commerce';
 import region from './runtime/region.json';
+import {Photo} from './MenuBrowse';
+import {PlaceFilters} from './PlaceFilters';
+import {ArrowUpRight} from 'lucide-react';
 import {shop} from './member';
 import addresses from './runtime/location-addresses.json';
 
@@ -43,7 +46,39 @@ async function StoreInformation(){
 
 // The regional Store is not a pickup-point assignment. Never turn its address,
 // hours or menu into five independent pickup promises.
-export function Locations(){
+const photosByName:Record<string,[string,string,string]>={
+  'Carnelian Tower':['tower.jpg','Tower','Carnelian Tower'],
+  'Marina Hotel':['marina1.jpg','Hotels','Forest City Marina Hotel'],
+  'Golf Hotel':['hotels-1.webp','Hotels','Forest City Golf Hotel'],
+  'Beach Club':['tourism-1.webp','Coast','Forest City Beachfront'],
+  'Water Park':['tourism-3.webp','Coast','Forest City Water Park'],
+};
+export function Locations({photos=false}:{photos?:boolean}={}){
+  if(photos)return <section className="pickup-guide" aria-label="Locations" id="locations">
+    <Suspense fallback={null}><StoreInformation/></Suspense>
+    <PlaceFilters groups={region.locations.map(name=>photosByName[name]?.[1]??'Other')}>
+      {region.locations.map((place,i)=>{
+        const address=(addresses as Record<string,string>)[place];
+        const media=photosByName[place];
+        const query=[media?.[2]??place,region.title,address,countryName].join(', ');
+        return <article key={place} id={place.toLowerCase().replaceAll(" ","-")}>
+          {media&&<Photo place name={place==='Beach Club'?media[2]:place} src={'/__crays-coffee/places/'+media[0]} eager={i<5}/>}
+          <div className="place-info">
+            <h2>{place}</h2><address>{address}</address>
+            <a href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(query)}
+               aria-label={'View '+(media?.[2]??place)+' on map'} rel="noreferrer" target="_blank">
+              View map <ArrowUpRight size={18} aria-hidden="true"/>
+            </a>
+          </div>
+        </article>;
+      })}
+    </PlaceFilters>
+    <div className="place-end">
+    <details><summary>Photo credits</summary>
+      <a href="https://commons.wikimedia.org/wiki/File:Carnelian_Tower,_Forest_City_(cropped).jpg">Carnelian Tower · YankeeHo, crop by Rantsadan</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a><br/>
+      <a href="https://www.fcmarinahotel.com/">Forest City Marina Hotel</a> · <a href="https://forestcitysfz.com/en/hotels">Forest City Golf Hotel</a> · <a href="https://forestcitysfz.com/en/tourism">Forest City coastline and Water Park</a>
+    </details></div>
+  </section>;
   return <section className="places region-directory" id="locations">
     <p className="eyebrow">CRAYS Coffee<span> · </span><b>{countryName}</b></p>
     <h2>{region.title}</h2>
@@ -51,7 +86,7 @@ export function Locations(){
       <StoreInformation/>
     </Suspense></div>
     <p className="location-heading">Locations</p>
-    <ul>{region.locations.map(place=><li key={place}><h3>{place}</h3>
+    <ul>{region.locations.map(place=><li key={place}><h3><a href={"/preorder#"+place.toLowerCase().replaceAll(" ","-")}>{place}</a></h3>
       <address>{(addresses as Record<string,string>)[place]}</address></li>)}</ul>
     <a href={shop.menu}>View menu</a>
   </section>;
