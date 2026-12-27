@@ -14,12 +14,6 @@ export const metadata: Metadata = {
   alternates: {canonical: "https://www.crays.coffee/account"},
 };
 
-const memberLinks = Object.freeze({
-  login: "https://member.crays.world/auth/login",
-  signup: "https://member.crays.world/auth/login?screen_hint=signup",
-  team: "https://member.crays.world/work/auth/login",
-});
-
 export default async function AccountPage({searchParams}:{searchParams:Promise<{returnTo?:string|string[],interrupted?:string|string[]}>}) {
   const local=coffeeOrigin(await headers());
   const {returnTo,interrupted}=await searchParams;
@@ -30,7 +24,8 @@ export default async function AccountPage({searchParams}:{searchParams:Promise<{
     '/account/orders':'Back to orders','/preorder':'Pickup locations'
   } as Record<string,string>)[destination]??'Back to menu';
   const login='/auth/login?returnTo='+encodeURIComponent(destination);
-  const links=local?{login,signup:login+'&screen_hint=signup',team:memberLinks.team}:memberLinks;
+  const links={login,signup:login+'&screen_hint=signup',team:'https://member.crays.world/work/auth/login'};
+  const retry='/account?returnTo='+encodeURIComponent(destination);
   const recovering=logout||interrupted==='login';
   const signedIn=!recovering&&local&&(await getExactOidcServerSessionRead())?.status==='ready';
   const footer = pages["/"].children.find(node => typeof node !== "string" && node.tag === "footer");
@@ -46,11 +41,11 @@ export default async function AccountPage({searchParams}:{searchParams:Promise<{
           'You can return to Coffee or try signing in again. No order was placed.'}</p>
         <div>
           {local?<a href={logout?'/auth/logout':login}>{logout?'Try signing out again':'Try signing in again'}</a>:
-            <a href={'/account?returnTo='+encodeURIComponent(destination)}>Go to account</a>}
+            <a href={retry}>Go to account</a>}
           <a href={destination}>{backLabel}</a>
         </div>
       </section>
-    </main>:<div className={styles.frame}><AccountEntry locale="en" links={links} header={null} centralOnly={!local} destination={signedIn?destination:undefined}/></div>}
+    </main>:<div className={styles.frame}><AccountEntry locale="en" links={links} header={null} unavailable={local?undefined:{retry,back:destination,backLabel}} destination={signedIn?destination:undefined}/></div>}
     {footer ? renderCoffeeNode(footer, "account.footer") : null}
   </>;
 }

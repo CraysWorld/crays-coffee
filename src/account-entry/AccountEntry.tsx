@@ -16,7 +16,7 @@ export type AccountEntryProps = Readonly<{
   /** The server auth adapter supplies validated transaction links, never user input. */
   links: AccountEntryLinks;
   destination?: string;
-  centralOnly?: boolean;
+  unavailable?: Readonly<{retry: string; back: string; backLabel: string}>;
   /** The shared public shell owns real menu navigation and its accessible state. */
   header: ReactNode;
   footer?: ReactNode;
@@ -30,7 +30,7 @@ const steps = [
 ] as const;
 
 /** Anonymous entry only. Authenticated routing and entitlements remain server-owned. */
-export function AccountEntry({locale, links, header, footer,destination,centralOnly}: AccountEntryProps) {
+export function AccountEntry({locale, links, header, footer,destination,unavailable}: AccountEntryProps) {
   const t = (text: string) => accountAccessMessages[locale][text] ?? text;
 
   return (
@@ -73,9 +73,17 @@ export function AccountEntry({locale, links, header, footer,destination,centralO
                   <a className={styles.primaryAction} href={destination}>Continue shopping <ArrowRight size={17} aria-hidden /></a>
                   <a className={styles.secondaryAction} href="/cart">View cart</a>
                   <a className={styles.teamLogin} href="/auth/logout">Sign out</a>
-                </div></>:<>
+                </div></>:unavailable?<>
+                <h2>Coffee sign-in is temporarily unavailable</h2>
+                <p>Try again or return to your selection. No order has been placed.</p>
+                <div className={styles.accessActions}>
+                  <a className={styles.primaryAction} href={unavailable.retry}>Try again <ArrowRight size={17} aria-hidden /></a>
+                  <a className={styles.secondaryAction} href={unavailable.back}>{unavailable.backLabel}</a>
+                  <a className={styles.teamLogin} href={links.team}>{t("Team Login")}</a>
+                </div>
+              </>:<>
               <h2>{t("Sign in to continue")}</h2>
-              <p>{centralOnly?"Opens CRAYS Member. Coffee ordering is temporarily unavailable.":t("Use your CRAYS account to manage orders and access member support.")}</p>
+              <p>{t("Use your CRAYS account to manage orders and access member support.")}</p>
               <div className={styles.accessActions}>
                 <a className={styles.primaryAction} href={links.login}>
                   {t("Log in")} <ArrowRight size={17} aria-hidden />
