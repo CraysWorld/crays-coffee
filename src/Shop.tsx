@@ -93,14 +93,37 @@ export function CoffeeCart({checkout,store,connected}:{checkout:boolean;store:st
   useEffect(()=>{
     if(!connected)return;
     let active=true;
-    const load=()=>api().then(readCart).then(data=>{if(active)setCart(data)}).catch(e=>{if(active)setError(message(e))});
+    let reading=false;
+    // Member may have changed the same order while Coffee was in the background.
+    // Re-read only. Never replay a command or race a pending edit.
+    const load=async()=>{
+      if(reading||locked.current||document.hidden)return;
+      reading=true;
+      setBusy(true);
+      try{
+        const data=await readCart(await api());
+        if(active){setCart(data);setError('')}
+      }catch(e){
+        if(active){setCart(null);setError(message(e))}
+      }finally{
+        reading=false;
+        if(active)setBusy(false);
+      }
+    };
     void load();
     const restore=(e:PageTransitionEvent)=>{if(e.persisted)window.location.reload()};
     window.addEventListener('pageshow',restore);
-    return ()=>{active=false;window.removeEventListener('pageshow',restore)};
-  },[connected]);
+    window.addEventListener('focus',load);
+    document.addEventListener('visibilitychange',load);
+    return ()=>{
+      active=false;
+      window.removeEventListener('pageshow',restore);
+      window.removeEventListener('focus',load);
+      document.removeEventListener('visibilitychange',load);
+    };
+  },[connected,store]);
   async function edit(line:Line,quantity:number|null){
-    if(locked.current||checkout||line.pickupStore!==store||!line.variantReference||!cart?.cartVersion||!cart.receiptId)return;
+    if(busy||locked.current||checkout||line.pickupStore!==store||!line.variantReference||!cart?.cartVersion||!cart.receiptId)return;
     locked.current=true;
     setBusy(true);
     let sent=false;
