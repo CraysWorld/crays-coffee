@@ -15,6 +15,8 @@ export type AccountEntryProps = Readonly<{
   locale: ClubsLocale;
   /** The server auth adapter supplies validated transaction links, never user input. */
   links: AccountEntryLinks;
+  destination?: string;
+  centralOnly?: boolean;
   /** The shared public shell owns real menu navigation and its accessible state. */
   header: ReactNode;
   footer?: ReactNode;
@@ -28,7 +30,7 @@ const steps = [
 ] as const;
 
 /** Anonymous entry only. Authenticated routing and entitlements remain server-owned. */
-export function AccountEntry({locale, links, header, footer}: AccountEntryProps) {
+export function AccountEntry({locale, links, header, footer,destination,centralOnly}: AccountEntryProps) {
   const t = (text: string) => accountAccessMessages[locale][text] ?? text;
 
   return (
@@ -66,8 +68,14 @@ export function AccountEntry({locale, links, header, footer}: AccountEntryProps)
             <div className={styles.accessPanel}>
               <UserRound size={32} aria-hidden />
               <p className={styles.kicker}>{t("CRAYS ACCOUNT")}</p>
+              {destination?<><h2>Signed in to CRAYS</h2>
+                <div className={styles.accessActions}>
+                  <a className={styles.primaryAction} href={destination}>Continue shopping <ArrowRight size={17} aria-hidden /></a>
+                  <a className={styles.secondaryAction} href="/cart">View cart</a>
+                  <a className={styles.teamLogin} href="/auth/logout">Sign out</a>
+                </div></>:<>
               <h2>{t("Sign in to continue")}</h2>
-              <p>{t("Use your CRAYS account to manage orders and access member support.")}</p>
+              <p>{centralOnly?"Opens CRAYS Member. Coffee ordering is temporarily unavailable.":t("Use your CRAYS account to manage orders and access member support.")}</p>
               <div className={styles.accessActions}>
                 <a className={styles.primaryAction} href={links.login}>
                   {t("Log in")} <ArrowRight size={17} aria-hidden />
@@ -77,6 +85,7 @@ export function AccountEntry({locale, links, header, footer}: AccountEntryProps)
                   {t("Create account")}
                 </a>
               </div>
+              </>}
               <div className={styles.accessTrust}>
                 <CheckCircle2 size={18} aria-hidden />
                 <span>{t("Secure CRAYS sign-in. Signing in does not place an order.")}</span>

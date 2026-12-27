@@ -85,7 +85,7 @@ export function publishedMenu(offer:CoffeePublicCommerceModel){
         const packaged=category==='Products'||category==='Soft Drinks';
         const required=info.modifierGroups.some(g=>g.minSelections>0);
         const showImage=/^[a-z0-9-]+\.(avif|png|jpeg|webp|jpg)$/i.test(row.image);
-        return <article key={row.sku}>
+        return <article key={row.sku} id={'product-'+row.sku.slice('CRAYS-COFFEE-'.length)} tabIndex={-1}>
           {showImage?<img src={'/__crays-coffee/products/'+row.image} alt="" width="360" height="360" loading="lazy"/>:
             <div className="missing-photo">Photo unavailable</div>}
           <h3>{info.displayName}</h3>

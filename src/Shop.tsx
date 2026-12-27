@@ -62,7 +62,7 @@ export function AddCoffee({item,until,name,image,low}:{item:Item;until:number;na
       setStatus('added');
     }catch{setStatus(sent?'unknown':'failed')}
   }
-  if(stock==='login')return <a href="/account">Sign in to order</a>;
+  if(stock==='login')return <a href={'/account?returnTo='+encodeURIComponent('/menu#product-'+item.sku.slice('CRAYS-COFFEE-'.length))}>Sign in to order</a>;
   if(stock==='loading')return <p>Checking availability…</p>;
   if(offer?.stock==='OUT_OF_STOCK')return <p>Sold out</p>;
   if(!connected)return <p>Ordering is temporarily unavailable.</p>;

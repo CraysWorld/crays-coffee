@@ -1,0 +1,23 @@
+import 'server-only';
+import {getAuth0RuntimeConfigState} from './runtime/shared-auth';
+
+const origins=new Set(['https://www.crays.coffee','https://crays.coffee',
+  'https://crays-coffee.d39pi9lr7xja4d.amplifyapp.com']);
+
+export function coffeeOrigin(headers:Pick<Headers,'get'>){
+  const origin=process.env.AUTH0_COFFEE_BASE_URL;
+  const host=headers.get('host');
+  if(!origin||!origins.has(origin)||origin!=='https://'+host||
+    (headers.get('x-forwarded-host')??host)!==host||
+    (headers.get('x-forwarded-proto')??'https')!=='https')return null;
+  const config=getAuth0RuntimeConfigState(origin);
+  return config.application==='coffee'&&config.appBaseUrlConfigured&&config.baseUrlMatchesRequestOrigin&&
+    config.domainConfigured&&config.clientIdConfigured&&config.clientSecretConfigured&&config.secretConfigured
+    ?origin:null;
+}
+
+export function coffeeReturn(value:unknown){
+  if(typeof value==='string'&&['/','/menu','/cart','/preorder','/checkout','/account/orders'].includes(value))return value;
+  if(typeof value==='string'&&/^\/menu#product-[A-Z0-9-]{1,100}$/.test(value))return value;
+  return '/menu';
+}

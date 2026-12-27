@@ -1,3 +1,6 @@
+import {headers} from 'next/headers';
+import {coffeeOrigin} from '../../src/coffee-auth';
+import {getExactOidcServerSessionRead} from '../../src/runtime/shared-auth';
 import type {Metadata} from "next";
 import {notFound,permanentRedirect} from "next/navigation";
 import {renderCoffeeNode} from "../../src/CoffeePageTree";
@@ -32,7 +35,12 @@ export default async function Page({params}:Props){
   const {page,route}=resolve(slug);
   if(route==='/locations')permanentRedirect('/preorder');
   const notice=notices[route];
-  const content=route==='/cart'||route==='/checkout'?
+  const basket=route==='/cart'||route==='/checkout';
+  const signedOut=basket&&coffeeOrigin(await headers())&&(await getExactOidcServerSessionRead())?.status==='signed_out';
+  const content=signedOut?<section className="intro">
+    <p>Sign in with your CRAYS account to view your cart.</p>
+    <a href={'/account?returnTo='+encodeURIComponent(route)}>Sign in</a>
+    <a href="/menu">View menu</a></section>:route==='/cart'||route==='/checkout'?
     <CoffeeCart checkout={route==='/checkout'} store={region.slug}
       connected={process.env.CRAYS_COFFEE_MEMBER_GRAPHQL_ENABLED==='true'}/>:
     route==='/menu'?<Menu slug={slug?.[1]}/>:route==='/preorder'?<Locations/>:notice?
