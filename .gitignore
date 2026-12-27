@@ -8,3 +8,11 @@ node_modules/
 *.pem
 *.key
 # Public website source is versioned; protected runtime data stays outside Git.
+# Original SDK, location publication and media are provided by the release pipeline.
+/src/runtime/
+/public/forest-city/
+/public/__crays-coffee/
+/public/__crays-account/v1/fonts/
+/public/__crays-account/v1/*.jpg
+/public/assets/optimized/
+/public/assets/footer-icons/*.webp

@@ -10,5 +10,8 @@
   "/privacy-policy": "subpage legal-page",
   "/": "",
   "/data-protection": "subpage legal-page",
-  "/locations": ""
+  "/locations": "",
+  "/cart": "subpage",
+  "/checkout": "subpage",
+  "/account/orders": "subpage"
 }

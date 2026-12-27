@@ -1,11 +1,13 @@
 import type {NextConfig} from "next";
 
 const nextConfig: NextConfig = {
+  output: "standalone",
   poweredByHeader: false,
   images: {unoptimized: true},
   experimental: {cpus: 1, webpackMemoryOptimizations: true},
   async redirects() {
     return [
+      {source: "/locations", destination: "/preorder", permanent: true},
       {source: "/index.html", destination: "/", permanent: true},
       {source: "/:page.html", destination: "/:page", permanent: true},
     ];

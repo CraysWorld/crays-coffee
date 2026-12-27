@@ -1,5 +1,6 @@
 import {createElement, type ReactNode} from "react";
-import {UserRound} from "lucide-react";
+import {Navigation,Gallery} from "./Navigation";
+import {Locations} from "./Storefront";
 
 type ElementNode = string | {
   tag: string;
@@ -19,12 +20,8 @@ export function renderCoffeeNode(node: ElementNode, key: string): ReactNode {
     }
   }
   const children = node.children.map((child, index) => renderCoffeeNode(child, `${key}.${index}`));
-  if (node.tag === "nav" && String(node.attributes.className).split(" ").includes("floating-nav")) {
-    const beforeOrder = node.children.findIndex(child => typeof child !== "string" && String(child.attributes.className).split(" ").includes("order-link"));
-    children.splice(beforeOrder < 0 ? children.length : beforeOrder, 0,
-      <a key={`${key}.account`} className="nav-link account-link" href="/account" aria-label="CRAYS account">
-        <UserRound size={18} aria-hidden/><span>Log in</span>
-      </a>);
-  }
+  if(node.attributes.className==="floating-nav")return <Navigation key={key}/>;
+  if(node.attributes.className==="fc-location")return <Locations key={key}/>;
+  if(node.attributes.className==="culture-slider")return <Gallery key={key}/>;
   return createElement(node.tag, attributes, ...children);
 }

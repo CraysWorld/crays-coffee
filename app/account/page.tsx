@@ -2,7 +2,6 @@ import type {Metadata} from "next";
 import Image from "next/image";
 import {AccountEntry} from "../../src/account-entry/AccountEntry";
 import {renderCoffeeNode} from "../../src/CoffeePageTree";
-import {CoffeeInteractions} from "../../src/CoffeeInteractions";
 import pages from "../../src/pages.generated.json";
 import styles from "./coffee-account-frame.module.css";
 
@@ -27,6 +26,5 @@ export default function AccountPage() {
     </header>
     <div className={styles.frame}><AccountEntry locale="en" links={links} header={null}/></div>
     {footer ? renderCoffeeNode(footer, "account.footer") : null}
-    <CoffeeInteractions home={false}/>
   </>;
 }

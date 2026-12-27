@@ -12,6 +12,7 @@ export default async function Layout({children, params}: Readonly<{
   params: Promise<{slug?: string[]}>;
 }>) {
   const route = `/${((await params).slug ?? []).join("/")}`;
+  if (route.startsWith("/menu/")) return <CoffeeDocument bodyClassName={documents["/menu"]}>{children}</CoffeeDocument>;
   if (!Object.hasOwn(documents, route)) notFound();
   return <CoffeeDocument bodyClassName={documents[route]}>{children}</CoffeeDocument>;
 }

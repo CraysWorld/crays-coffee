@@ -3,6 +3,7 @@ import type {ReactNode} from "react";
 import "../app/styles.css";
 import "../app/crays-theme.css";
 import "../app/account-navigation.css";
+import "../app/coffee.css";
 
 export const metadata: Metadata = {
   icons: {icon: "/assets/crays-mark.svg"},
