@@ -1,0 +1,77 @@
+import 'server-only';
+import type {CoffeePublicCommerceModel} from './runtime/coffee-public-commerce';
+import {memberProduct} from './member';
+import publication from './runtime/coffee-menu.json';
+import region from './runtime/region.json';
+import {OfferWindow} from './OfferWindow';
+
+const prices=new Intl.NumberFormat('en',{style:'currency',currency:publication.currency,currencyDisplay:'code'});
+const unit=10**(prices.resolvedOptions().maximumFractionDigits??2);
+const money=(minor:number)=>prices.format(minor/unit);
+const catalog=new Map(publication.products.map(item=>[item.sku,item]));
+const categories=Array.from(new Set(publication.products.map(item=>item.category)));
+
+export function publishedMenu(offer:CoffeePublicCommerceModel){
+  const store=offer.selectedStore;
+  const until=Date.parse(offer.admissionUntil??'');
+  if(offer.state!=='ready'||!(until>Date.now())||!store||store.slug!==region.slug||
+     store.countryCode!==region.country||store.timezone!==region.timezone||
+     store.sellerLegalName!==region.seller||store.serviceState!=='open'||
+     catalog.size!==publication.products.length)return null;
+
+  // Preserve the Member category order. Never fill gaps in a Vendure response
+  // with catalogue rows or use a product photo for an ambiguous variant.
+  const entries=offer.products.flatMap(p=>p.variants.map(v=>({
+    variant:v,photo:v.featuredAsset?.preview??(p.variants.length===1?p.featuredAsset?.preview:null)
+  })));
+  const bySku=new Map(entries.map(v=>[v.variant.sku,v]));
+  if(bySku.size!==entries.length||new Set(entries.map(v=>v.variant.id)).size!==entries.length)return null;
+  const pictures=new Map<string,number>();
+  for(const {variant:v,photo} of entries){
+    const row=catalog.get(v.sku),info=v.disclosure;
+    if(!row||!memberProduct(v.sku)||!info||info.vendureProductVariantId!==v.id||
+       row.name!==info.displayName||v.currencyCode!==publication.currency||
+       v.priceWithTax!==row.priceMinor||v.priceWithTax<=0||!Number.isSafeInteger(v.priceWithTax)||
+       info.modifierGroups.some(g=>g.minSelections>g.maxSelections||g.minSelections>g.options.length||
+         g.options.some(o=>o.currencyCode!==v.currencyCode||!Number.isSafeInteger(o.priceDeltaMinor))))return null;
+    if(photo)pictures.set(photo,(pictures.get(photo)??0)+1);
+  }
+  const groups=categories.map(category=>({
+    category,rows:publication.products.filter(row=>row.category===category&&bySku.has(row.sku))
+  })).filter(group=>group.rows.length);
+  return <OfferWindow until={until}><section className="places published-menu">
+    <p>{store.displayName} · {store.sellerLegalName}</p>
+    <p>{store.availabilityMessage}</p>
+    {!groups.length&&<p role="status">No products are currently available.</p>}
+    {groups.length>1&&<nav aria-label="Menu categories">{groups.map(({category},i)=>
+      <a key={category} href={'#category-'+i}>{category}</a>)}</nav>}
+    {groups.map(({category,rows},index)=><section key={category}>
+      <h2 id={'category-'+index} tabIndex={-1}>{category}</h2>
+      <div className="items">{rows.map(row=>{
+        const {variant:v,photo}=bySku.get(row.sku)!;
+        const info=v.disclosure!;
+        const packaged=category==='Products'||category==='Soft Drinks';
+        const required=info.modifierGroups.some(g=>g.minSelections>0);
+        const showImage=photo?.startsWith('https://')&&pictures.get(photo)===1;
+        return <article key={row.sku}>
+          {showImage?<img src={photo!} alt="" width="360" height="360" loading="lazy"/>:
+            <div className="missing-photo">Photo unavailable</div>}
+          <h3>{info.displayName}</h3>
+          <strong>{money(v.priceWithTax)}</strong>
+          <details><summary>Ingredients &amp; options</summary>
+            <p>{info.description}</p><p>{info.ingredientNames.join(', ')}</p>
+            <p>Allergens: {info.allergenCodes.join(', ')||'No allergens listed'}</p>
+            {info.modifierGroups.map(g=><div key={g.groupCode}>
+              <strong>{g.displayName} · {g.minSelections?'Required':'Optional'}</strong>
+              {g.options.map(o=><p key={o.optionCode}>{o.displayName}
+                {o.priceDeltaMinor!==0&&(' '+(o.priceDeltaMinor>0?'+':'')+money(o.priceDeltaMinor))}</p>)}
+            </div>)}
+          </details>
+          {v.stockLevel==='OUT_OF_STOCK'?<p>{packaged?'Sold out':'Unavailable for pickup'}</p>:
+            required?<p>Required options are unavailable for online pickup.</p>:
+            <a href={memberProduct(v.sku)} aria-label={'View '+info.displayName+' in Member'}>View in Member</a>}
+        </article>;
+      })}</div>
+    </section>)}
+  </section></OfferWindow>;
+}
