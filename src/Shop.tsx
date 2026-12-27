@@ -90,6 +90,7 @@ export function CoffeeCart({checkout,store,connected}:{checkout:boolean;store:st
   const [error,setError]=useState(connected?'':unavailable);
   const [busy,setBusy]=useState(false);
   const locked=useRef(false);
+  const returnedDuringEdit=useRef(false);
   useEffect(()=>{
     if(!connected)return;
     let active=true;
@@ -98,7 +99,8 @@ export function CoffeeCart({checkout,store,connected}:{checkout:boolean;store:st
     // Member may have changed the same order while Coffee was in the background.
     // Re-read only. Never replay a command or race a pending edit.
     const load=async()=>{
-      if(locked.current||document.hidden)return;
+      if(document.hidden)return;
+      if(locked.current){returnedDuringEdit.current=true;return}
       if(reading){refreshRequested=true;return}
       refreshRequested=false;
       reading=true;
@@ -129,6 +131,7 @@ export function CoffeeCart({checkout,store,connected}:{checkout:boolean;store:st
   async function edit(line:Line,quantity:number|null){
     if(busy||locked.current||checkout||line.pickupStore!==store||!line.variantReference||!cart?.cartVersion||!cart.receiptId)return;
     locked.current=true;
+    returnedDuringEdit.current=false;
     setBusy(true);
     let sent=false;
     try{
@@ -136,15 +139,26 @@ export function CoffeeCart({checkout,store,connected}:{checkout:boolean;store:st
       const result=await sdk.editSavedClubCartLine({displayed:cart,storeSlug:cart.store.slug,
         expectedCartVersion:cart.cartVersion,expectedReceiptId:cart.receiptId,reference:line.variantReference,
         quantity,intentId:crypto.randomUUID(),signal:AbortSignal.timeout(45000),beforeDispatch:()=>{sent=true}});
-      // Member already read back the exact Vendure order and Core receipt.
-      // A new discovery here could return an earlier version of the cart.
+      // First verify the receipt of our own edit before processing any
+      // return from Member that occurred during confirmation.
       if(result.state!=='confirmed'||!result.cart)throw Error(uncertain);
       const next=verifiedCart(result.cart);
       const saved=next.nativeOrder?.lines.find(item=>item.variantReference===line.variantReference);
       if(next.store.slug!==cart.store.slug||next.cartVersion!==cart.cartVersion+1||
          (quantity===null?!!saved:saved?.quantity!==quantity||saved.sku!==line.sku||saved.pickupStore!==store))
         throw Error(uncertain);
-      setCart(next);
+      let current=next;
+      while(returnedDuringEdit.current){
+        returnedDuringEdit.current=false;
+        const latest=await readCart(sdk);
+        if(latest.store.slug!==next.store.slug||
+           (latest.state==='ready'&&current.cartVersion!==undefined&&
+             ((latest.cartVersion??0)<current.cartVersion||
+             (latest.cartVersion===current.cartVersion&&latest.receiptId!==current.receiptId))))
+          throw Error(changed);
+        current=latest;
+      }
+      setCart(current);
     }catch{setCart(null);setError(sent?uncertain:changed)}
     finally{locked.current=false;setBusy(false)}
   }
