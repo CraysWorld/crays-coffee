@@ -11,7 +11,7 @@ export const Stock=createContext<Snapshot>('offline');
 // One authenticated read for the entire menu. Member combines the Core
 // warehouse binding with Vendure. This response never authorizes a write.
 export function MemberStock({connected,store,children}:{
-  connected:boolean;store:{slug:string;seller:string;country:string;timezone:string};children:ReactNode
+  connected:boolean;store:{slug:string;seller:string;sellerId:string;country:string;timezone:string};children:ReactNode
 }){
   const [snapshot,setSnapshot]=useState<Snapshot>(connected?'loading':'offline');
   useEffect(()=>{
@@ -26,12 +26,25 @@ export function MemberStock({connected,store,children}:{
       if(response.status===401)return 'login';
       if(!response.ok)return 'offline';
       const data=await response.json();
-      if(data?.currency!=='USD'||data.store?.slug!==store.slug||data.store.seller!==store.seller||
+      if(!store.sellerId||data?.store?.sellerId!==store.sellerId||data.currency!=='USD'||data.store?.slug!==store.slug||data.store.seller!==store.seller||
         data.store.country!==store.country||data.store.timezone!==store.timezone||
         !Array.isArray(data.products))return 'offline';
       const listings=new Map<string,Listing>();
+      const variants=new Map<string,string>();
       for(const row of data.products){
-        if(!row?.sku||listings.has(row.sku))return 'offline';
+        if(typeof row?.sku!=='string'||!row.sku||listings.has(row.sku))return 'offline';
+        if(row.offer){
+          const id=row.offer.variantId;
+          if(typeof id!=='string'||!/^[1-9][0-9]{0,199}$/.test(id))return 'offline';
+          const previous=variants.get(id);
+          if(previous){
+            // Preserve unrelated items while excluding all ambiguous offers.
+            listings.set(previous,{...listings.get(previous)!,offer:null});
+            listings.set(row.sku,{...row,offer:null});
+            continue;
+          }
+          variants.set(id,row.sku);
+        }
         listings.set(row.sku,row);
       }
       return listings;

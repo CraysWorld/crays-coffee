@@ -69,7 +69,7 @@ export function publishedMenu(offer:CoffeePublicCommerceModel){
   })).filter(group=>group.rows.length);
   return <OfferWindow until={until}>
     <MemberStock connected={process.env.CRAYS_COFFEE_MEMBER_GRAPHQL_ENABLED==='true'}
-      store={{slug:region.slug,seller:region.seller,country:region.country,timezone:region.timezone}}><section className="places published-menu">
+      store={{slug:region.slug,seller:region.seller,sellerId:region.sellerId,country:region.country,timezone:region.timezone}}><section className="places published-menu">
     <p>{store.displayName} · {store.sellerLegalName}</p>
     <p>{store.availabilityMessage}</p>
     {bySku.size<entries.length&&<p role="status">Some items are temporarily unavailable.</p>}
@@ -109,7 +109,7 @@ export function publishedMenu(offer:CoffeePublicCommerceModel){
           </details>
           {v.stockLevel==='OUT_OF_STOCK'?<p>{packaged?'Sold out':'Unavailable for pickup'}</p>:
             required?<p>Required options are unavailable for online pickup.</p>:
-            <AddCoffee name={row.name} image={row.image} low={v.stockLevel==='LOW_STOCK'}
+            <AddCoffee packaged={packaged} name={row.name} image={row.image} low={v.stockLevel==='LOW_STOCK'}
               item={{sku:v.sku,variant:v.id,unitGrossMinor:v.priceWithTax}} until={until}/>}
         </article>;
       })}</div>

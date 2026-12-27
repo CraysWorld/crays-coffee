@@ -39,12 +39,13 @@ function message(e:unknown){
 
 // No optimistic lines, saved intents or browser cart. The shared SDK plans,
 // submits once and reads the authoritative order back before confirmation.
-export function AddCoffee({item,until,name,image,low}:{item:Item;until:number;name:string;image:string;low:boolean}){
+export function AddCoffee({item,until,name,image,low,packaged}:{packaged:boolean;item:Item;until:number;name:string;image:string;low:boolean}){
   const stock=useContext(Stock);
   const row=typeof stock==='string'?undefined:stock.get(item.sku);
   const offer=row?.offer;
-  const connected=row?.name===name&&row.image===image&&row.priceMinor===item.unitGrossMinor&&
-    offer?.variantId===item.variant&&/^[1-9][0-9]{0,199}$/.test(item.variant)&&
+  const matched=row?.name===name&&row.image===image&&row.priceMinor===item.unitGrossMinor&&
+    offer?.variantId===item.variant&&/^[1-9][0-9]{0,199}$/.test(item.variant);
+  const connected=matched&&
     (offer.stock==='IN_STOCK'||offer.stock==='LOW_STOCK');
   const locked=useRef(false);
   const [status,setStatus]=useState<'ready'|'saving'|'added'|'unknown'|'failed'>('ready');
@@ -66,10 +67,11 @@ export function AddCoffee({item,until,name,image,low}:{item:Item;until:number;na
   }
   if(stock==='login')return <a href={'/account?returnTo='+encodeURIComponent('/menu#product-'+item.sku.slice('CRAYS-COFFEE-'.length))}>Sign in to order</a>;
   if(stock==='loading')return <p>Checking availability…</p>;
-  if(offer?.stock==='OUT_OF_STOCK')return <p>Sold out</p>;
+  if(matched&&offer.stock==='OUT_OF_STOCK')return <p>{packaged?'Sold out':'Currently unavailable'}</p>;
   if(!connected)return <p>Ordering is temporarily unavailable.</p>;
+  const limited=low||offer.stock==='LOW_STOCK';
   return <div className="coffee-add" role="status">
-    {(low||offer?.stock==='LOW_STOCK')&&<p>Low stock</p>}
+    <p>{packaged?(limited?'Low stock':'In stock'):(limited?'Limited availability':'Available for pickup')}</p>
     {status==='ready'||status==='saving'?<button type="button" disabled={status==='saving'} onClick={add}>
       {status==='saving'?'Adding…':'Add to cart'}</button>:<>
       <p>{status==='added'?'Added to your cart.':status==='unknown'?uncertain:'This item couldn’t be added. Check your cart and refresh the menu.'}</p>
