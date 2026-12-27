@@ -338,3 +338,27 @@ body.preorder-page .region-directory .eyebrow{margin:0}
   #top+.crays-fund-footer .footer-actions{grid-template-columns:minmax(0,1fr);min-width:0}
   #top+.crays-fund-footer .footer-social{justify-content:start}
 }
+
+.fc-panel:has(>.coffee-records){
+  min-height:100svh;
+  display:grid;
+  align-content:center;
+  padding-bottom:110px;
+}
+.coffee-records{
+  display:flex;
+  flex-wrap:wrap;
+  gap:12px;
+  justify-content:center;
+  max-width:42rem;
+  margin-inline:auto;
+}
+.coffee-records p{flex-basis:100%;margin:0 0 16px;font-size:1.125rem;line-height:1.5}
+.coffee-records a{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:48px;padding:8px 20px;border-radius:32px;
+  color:#00234a;border:1px solid #00234a;text-decoration:none;font-weight:700;
+}
+.coffee-records a:first-of-type{background:#00234a;color:white}
+.coffee-records a:is(:hover,:focus-visible){background:#ffe235;color:#00234a}
+.coffee-records a:focus-visible{outline:3px solid #00234a;outline-offset:3px}

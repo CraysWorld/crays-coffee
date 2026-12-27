@@ -25,7 +25,7 @@ export type AccountEntryProps = Readonly<{
 const steps = [
   ["Create account", "Use secure CRAYS sign-in for your guest or member profile."],
   ["Choose a location", "Find your preferred pickup point."],
-  ["View orders", "Check your orders and receipts."],
+  ["View orders", "Find invoices and receipts in CRAYS Member."],
   ["Get support", "Ask about an order or pickup."],
 ] as const;
 
@@ -72,6 +72,7 @@ export function AccountEntry({locale, links, header, footer,destination,unavaila
                 <div className={styles.accessActions}>
                   <a className={styles.primaryAction} href={destination}>Continue shopping <ArrowRight size={17} aria-hidden /></a>
                   <a className={styles.secondaryAction} href="/cart">View cart</a>
+                  <a className={styles.secondaryAction} href="/account/orders">Orders &amp; invoices</a>
                   <a className={styles.teamLogin} href="/auth/logout">Sign out</a>
                 </div></>:unavailable?<>
                 <h2>Coffee sign-in is temporarily unavailable</h2>

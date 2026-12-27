@@ -16,7 +16,7 @@ const notices:Record<string,string>={
   '/gift-cards':'Gift cards and top-ups are currently unavailable.',
   '/wallet-sign-up':'Wallet registration is currently unavailable.',
   '/contact':'For questions about CRAYS Coffee, email our team.',
-  '/account/orders':'Order history is temporarily unavailable.'
+  '/account/orders':'Review your orders, invoices and receipts in CRAYS Member.'
 };
 function resolve(slug:string[]=[]){
   const route=slug.length===2&&slug[0]==='menu'?'/menu':'/'+slug.join('/');
@@ -44,8 +44,10 @@ export default async function Page({params}:Props){
     <CoffeeCart checkout={route==='/checkout'} store={region.slug}
       connected={coffeeCommerceEnabled()}/>:
     route==='/menu'?<Menu slug={slug?.[1]}/>:route==='/preorder'?<Locations/>:notice?
-    <section className="intro"><p>{notice}</p>
-      {route==='/account/orders'?<a href="/cart">View cart</a>:route==='/contact'?<a href="mailto:info@crays.coffee">info@crays.coffee</a>:<a href="/account">My account</a>}
+    <section className={route==='/account/orders'?'coffee-records':'intro'}><p>{notice}</p>
+      {route==='/account/orders'?<>
+        <a href="https://member.crays.world/personal/club#payments" referrerPolicy="no-referrer">Orders &amp; invoices in CRAYS Member</a>
+        <a href="/cart">View cart</a></>:route==='/contact'?<a href="mailto:info@crays.coffee">info@crays.coffee</a>:<a href="/account">My account</a>}
       <a href="/menu">View menu</a></section>:null;
   if(!page.children.length)return <><main className="fc-panel"><h1>{page.title.split(' |')[0]}</h1>{content}</main><Navigation/></>;
   return <>{page.children.map((node,index)=>
