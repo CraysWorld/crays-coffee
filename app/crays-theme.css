@@ -2645,7 +2645,7 @@ input {
 }
 
 .coffee-section::after {
-  content: "LOCAL ROAST / QUICK SERVE / LIFE AMONG PEOPLE / BALANCED CUP / ";
+  content: "Belong Here, Live The Culture / Belong Here, Live The Culture / ";
   position: absolute;
   left: 0;
   top: clamp(24px, 4vw, 52px);

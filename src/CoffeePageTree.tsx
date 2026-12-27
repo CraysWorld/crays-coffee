@@ -46,6 +46,7 @@ export function renderCoffeeNode(node: ElementNode, key: string): ReactNode {
   </picture>;
   if(node.attributes.className==="floating-nav")return <Navigation key={key}/>;
   if(node.attributes.className==="fc-location")return <Locations key={key}/>;
+  if(node.attributes.id==="culture-title")return <h2 key={key} id="culture-title"><span className="headline-red-line">Belong Here,</span><br/>Live<br/>The Culture</h2>;
   if(node.attributes.className==="culture-slider")return <Gallery key={key}/>;
   return createElement(node.tag, attributes, ...children);
 }

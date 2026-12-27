@@ -104,8 +104,10 @@ body.preorder-page .region-directory .eyebrow{margin:0}
 
 .sample-ticker,.label-barrio span+span,.moments,.coffee-nav .desktop-order,.coffee-nav .desktop-locations{display:none}
 @media(min-width:1024px){
-  /* Reserve the lower edge for the floating navigation and location list. */
-  #top{display:grid;grid-template-columns:minmax(0,1fr);--strip:clamp(195px,min(30svh,52svh - 182px),540px);--ticker:clamp(34px,4.4svh,60px)}
+  /* The ticker overlays the photo. The location list starts after the full opening screen. */
+  body:has(#top + footer){padding-bottom:0}
+  #top + footer{padding-bottom:max(120px,calc(92px + env(safe-area-inset-bottom)))}
+  #top{display:grid;grid-template-columns:minmax(0,1fr);--strip:max(226px,40svh);--ticker:clamp(34px,4.4svh,60px)}
   #top .ticker,#top .ticker-track{height:var(--ticker);min-height:var(--ticker)}
   #top .ticker{font-size:clamp(11px,min(1vw,1.56svh),18px);text-transform:uppercase}
   #top .ticker:hover .ticker-track{animation-play-state:paused}
@@ -126,7 +128,7 @@ body.preorder-page .region-directory .eyebrow{margin:0}
   #top .coffee-nav .desktop-order:hover{background:#ffe968}
   #top .coffee-nav :focus-visible{outline:3px solid #ffde36;outline-offset:1px;border-radius:24px}
   #top .moment-strip button{scroll-margin-bottom:90px}
-  #top .hero{order:-3;min-height:0;height:clamp(266px,37svh,650px)}
+  #top .hero{order:-3;min-height:0;height:max(266px,46svh)}
   #top .hero-img{transform:scale(1.045);object-position:50% 42%}
   #top .hero-title{top:31.5%;left:5vw;font-size:clamp(66px,min(8.1vw,9.5svh),150px);line-height:.86}
   #top :is(.label-life,.label-among,.label-people){top:18%}
@@ -136,8 +138,8 @@ body.preorder-page .region-directory .eyebrow{margin:0}
   #top .ghost-mark{width:min(53vw,73svh);bottom:-12%;right:-5vw}
   #top .hero::after{bottom:11%;right:5vw;padding:12px 18px;font-size:clamp(10px,.8vw,14px)}
   #top .culture-section{padding-bottom:clamp(56px,6vw,112px)}
-  #top .region-directory{order:-1;min-height:max(182px,calc(52svh - var(--strip) + 1vh))}
-  #top .directory-status>p[role=status]{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #top .region-directory{order:-1;min-height:clamp(182px,22svh,320px)}
+
   #top .directory-status:has(.store-information){margin-top:14px}
 
   #top .hero-overlay{background:radial-gradient(circle,#ffffff2e,transparent 34%),linear-gradient(90deg,rgba(0,35,74,.3),rgba(0,35,74,.06))}
@@ -147,7 +149,7 @@ body.preorder-page .region-directory .eyebrow{margin:0}
   #top .coffee-nav a:last-child,#top .coffee-nav a span{display:none}
   #top .coffee-gallery-wrap{display:none}
   .moments{position:relative;display:block;order:-2;color:white;background:linear-gradient(110deg,#0643a5,#0768dc 55%,#0845a8)}
-  .moments header{min-height:clamp(80px,11svh,165px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:8px 5vw}
+  .moments header{min-height:max(80px,14svh);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:8px 5vw}
   .moments header p{font:900 clamp(11px,1.36svh,16px) var(--font-body);letter-spacing:.15em;text-transform:uppercase;margin:0 0 6px;color:#fff}
   .moments header p:after{content:"";display:block;width:40px;height:3px;background:#ff1753;margin-top:5px}
   .moments header h2{color:white;font:900 clamp(34px,min(4vw,4.9svh),80px)/1.04 var(--font-display);letter-spacing:-.032em;margin:0;text-transform:none}
@@ -160,13 +162,13 @@ body.preorder-page .region-directory .eyebrow{margin:0}
   .moment-strip button:nth-child(3):before{background-position:100% 0}
   .moment-strip button:nth-child(4):before{background-position:0 100%}
   .moment-strip button:nth-child(5):before{background-position:50% 100%}
-  .moment-strip button:after{inset:0;background:linear-gradient(transparent 35%,#040c16d9);border-right:1px solid #ffffff50}
-  .moment-strip span{font:900 clamp(16px,min(1.48vw,2.15svh),32px)/1.04 var(--font-display);text-transform:uppercase;margin:0 0 min(2vw,2.4svh) 2.4vw}
+  .moment-strip button:after{inset:0;background:linear-gradient(transparent 20%,#040c1680 58%,#040c16e6);border-right:1px solid #ffffff50}
+  .moment-strip span{font:900 clamp(16px,min(1.48vw,2.15svh),32px)/1.04 var(--font-display);text-transform:uppercase;margin:0 0 max(84px,9svh) 2.4vw}
   .moment-strip svg{color:#ff1651;margin-left:2.4vw;width:clamp(28px,2.2vw,48px);height:auto}
   .moment-strip button:focus-visible{outline:4px solid #ffdf34;outline-offset:-5px}
   #top .region-directory .eyebrow span,#top .region-directory li span{display:none}
   #top .region-directory .eyebrow b{display:block;position:absolute;top:calc(100% + clamp(49px,min(5.6vw,6.9svh),110px));color:#00234a;letter-spacing:.24em}
-  #top .places.region-directory{display:grid;grid-template-columns:29% 1fr;grid-template-rows:auto auto auto;align-content:center;text-align:left;padding:clamp(14px,2svh,42px) 5vw 78px;background:#fcf9f2}
+  #top .places.region-directory{display:grid;grid-template-columns:29% 1fr;grid-template-rows:auto auto auto;align-content:center;text-align:left;padding:clamp(14px,2svh,42px) 5vw;background:#fcf9f2}
   #top .region-directory .eyebrow{position:relative;grid-area:1/1;margin:0;font-weight:800}
   #top .places.region-directory h2{grid-area:2/1;font-size:clamp(40px,min(4.6vw,5.9svh),90px);margin:4px 0 22px;line-height:1;letter-spacing:-.04em}
   #top .region-directory .location-heading{grid-area:1/2;margin:0;border-left:1px solid #adb4bc;padding-left:3vw}
