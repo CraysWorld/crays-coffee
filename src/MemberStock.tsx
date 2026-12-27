@@ -15,18 +15,22 @@ function sameList(current:string[],shown:string[]){
 }
 
 // A Member read may reflect a newer publication than the server-rendered page.
-export function ProductDetails({sku,shown,children}:{sku:string;shown:Disclosure;children:ReactNode}){
+export function ProductDetails({sku,variantId,priceMinor,shown,children}:{
+  sku:string;variantId:string;priceMinor:number;shown:Disclosure;children:ReactNode
+}){
   const stock=useContext(Stock);
   const row=typeof stock==='string'?undefined:stock.get(sku);
   const current=row?.offer??row?.disclosure;
   // Once superseded, this page cannot supply current details on a later
   // timeout or sign-out. Only a new server render may clear the warning.
-  const [superseded,setSuperseded]=useState(false);
+  const [superseded,setSuperseded]=useState('');
+  const offerChanged=row?.offer&&(row.offer.variantId!==variantId||row.priceMinor!==priceMinor);
   const mismatch=!!current&&(current.description!==shown.description||
       !sameList(current.ingredients,shown.ingredients)||!sameList(current.allergens,shown.allergens));
-  useEffect(()=>{if(mismatch)setSuperseded(true)},[mismatch]);
-  if(superseded||mismatch){
-    return <div className="coffee-add" role="status"><p>Product information has changed.</p>
+  const warning=mismatch?'Product information has changed.':offerChanged?'The offer has changed.':'';
+  useEffect(()=>{if(warning)setSuperseded(warning)},[warning]);
+  if(superseded||warning){
+    return <div className="coffee-add" role="status"><p>{warning||superseded}</p>
       <button type="button" onClick={()=>window.location.reload()}>Refresh menu</button></div>;
   }
   return children;

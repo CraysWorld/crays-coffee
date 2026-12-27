@@ -72,7 +72,7 @@ export function publishedMenu(offer:CoffeePublicCommerceModel){
   // Use exactly the Member publication for the media and category order.
   const entries=offer.products.flatMap(p=>p.variants.map(variant=>({variant})));
   // The SDK validates the complete publication first. As in Member, only
-  // unambiguous rows with a matching price and disclosure can be displayed.
+  // unambiguous rows with a valid Vendure price and disclosure can be displayed.
   const skuCounts=new Map<string,number>();
   const variantCounts=new Map<string,number>();
   for(const {variant:v} of entries){
@@ -86,7 +86,7 @@ export function publishedMenu(offer:CoffeePublicCommerceModel){
     if(skuCounts.get(v.sku)!==1||variantCounts.get(v.id)!==1||
        !row||!/^CRAYS-COFFEE-[A-Z0-9-]{1,100}$/.test(v.sku)||!info||info.vendureProductVariantId!==v.id||
        row.name!==info.displayName||v.currencyCode!==publication.currency||
-       v.priceWithTax!==row.priceMinor||v.priceWithTax<=0||!Number.isSafeInteger(v.priceWithTax)||
+       v.priceWithTax<=0||!Number.isSafeInteger(v.priceWithTax)||
        info.modifierGroups.some(g=>g.minSelections>g.maxSelections||g.minSelections>g.options.length||
          g.options.some(o=>o.currencyCode!==v.currencyCode||!Number.isSafeInteger(o.priceDeltaMinor))))continue;
     bySku.set(v.sku,entry);
@@ -114,8 +114,9 @@ export function publishedMenu(offer:CoffeePublicCommerceModel){
         return <article key={row.sku.slice('CRAYS-COFFEE-'.length)} id={'product-'+row.sku.slice('CRAYS-COFFEE-'.length)} tabIndex={-1}>
           {photo(row,index===0&&rows.indexOf(row)<4)}
           <h3>{info.displayName}</h3>
+          <ProductDetails sku={row.sku} variantId={v.id} priceMinor={v.priceWithTax}
+            shown={{description:info.description,ingredients:info.ingredientNames,allergens:info.allergenCodes}}>
           <strong>{money(v.priceWithTax)}</strong>
-          <ProductDetails sku={row.sku} shown={{description:info.description,ingredients:info.ingredientNames,allergens:info.allergenCodes}}>
           <details><summary>Ingredients, allergens &amp; options</summary>
             <p>{info.description}</p><p>{info.ingredientNames.join(', ')}</p>
             <p>Allergens: {info.allergenCodes.map(allergenLabel).join(', ')||'No allergens listed'}</p>
