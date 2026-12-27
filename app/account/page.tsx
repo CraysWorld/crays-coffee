@@ -27,12 +27,16 @@ export default async function AccountPage({searchParams}:{searchParams:Promise<{
   const links={login,signup:login+'&screen_hint=signup',team:'https://member.crays.world/work/auth/login'};
   const retry='/account?returnTo='+encodeURIComponent(destination);
   const recovering=logout||interrupted==='login';
+  const showReturn=local&&!recovering&&destination!=='/'&&destination!=='/menu';
   const signedIn=!recovering&&local&&(await getExactOidcServerSessionRead())?.status==='ready';
   const footer = pages["/"].children.find(node => typeof node !== "string" && node.tag === "footer");
   return <>
     <header className={styles.header}>
       <a href="/" aria-label="CRAYS Coffee home"><Image src="/assets/crays-logo-white.svg" alt="CRAYS" width={142} height={40} unoptimized/></a>
-      <nav aria-label="Coffee account navigation"><a href="/menu">Menu</a><a href="/">Coffee home</a></nav>
+      <nav aria-label="Coffee account navigation">
+        {showReturn ? <a href={destination}>{backLabel}</a> : <a href="/menu">Menu</a>}
+        <a href="/">Coffee home</a>
+      </nav>
     </header>
     {recovering?<main className={styles.recovery}>
       <section>

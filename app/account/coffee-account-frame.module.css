@@ -37,3 +37,11 @@
 .recovery a:first-child, .recovery a:hover { background: #002348; color: white; }
 .recovery a:first-child:hover { background: #074f9a; }
 .recovery a:focus-visible { outline: 3px solid #bc1040; outline-offset: 4px; }
+
+.header nav a { display: inline-flex; align-items: center; min-height: 44px; }
+.header nav a:hover { color: #ffe12b; }
+@media (max-width: 440px) {
+  .header { padding: 0 12px; gap: 12px; }
+  .header img { width: clamp(80px, 26vw, 112px); }
+  .header nav { gap: 12px; line-height: 1.15; }
+}
