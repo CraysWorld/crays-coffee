@@ -65,7 +65,7 @@ export default async function Page({params}:Props){
           <h3>From the menu</h3>
           <div>{['Cherry Matcha Cloud','Cappuccino','Cold Brew'].map(name=>{
             const item=publication.products.find(row=>row.name===name);
-            return item&&<a key={item.sku} href={'/menu#product-'+item.sku.slice('CRAYS-COFFEE-'.length)}>
+            return item&&<a key={name} href={'/menu#product-'+item.sku.slice('CRAYS-COFFEE-'.length)}>
               <img src={'/__crays-coffee/products/'+item.image} alt="" width="280" height="280"/>
               {name}
             </a>;
