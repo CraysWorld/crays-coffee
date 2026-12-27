@@ -13,7 +13,7 @@ function unavailable(){
 
 export async function POST(request:NextRequest){
   try{
-    const origin=coffeeOrigin(request.headers);
+    const origin=await coffeeOrigin(request.headers);
     if(!origin||!coffeeCommerceEnabled())return unavailable();
     if(request.nextUrl.search||request.headers.get('origin')!==origin||
       request.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!=='application/json'){

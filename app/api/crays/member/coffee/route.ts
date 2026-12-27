@@ -10,7 +10,7 @@ export const dynamic='force-dynamic';
 // must independently revalidate the customer, branch and offer.
 export async function GET(request:NextRequest){
   return coffeeStock(request,async()=>{
-    if(!coffeeCommerceEnabled()||!coffeeOrigin(request.headers))return null;
+    if(!coffeeCommerceEnabled()||!await coffeeOrigin(request.headers))return null;
     return getExactOidcServerSessionRead(request);
   });
 }

@@ -55,7 +55,7 @@ export default async function Page({params}:Props){
   }
   const notice=notices[route];
   const basket=route==='/cart'||route==='/checkout';
-  const signedOut=basket&&coffeeCommerceEnabled()&&coffeeOrigin(await headers())&&(await getExactOidcServerSessionRead())?.status==='signed_out';
+  const signedOut=basket&&coffeeCommerceEnabled()&&await coffeeOrigin(await headers())&&(await getExactOidcServerSessionRead())?.status==='signed_out';
   const content=signedOut?<section className="intro">
     <p>Sign in with your CRAYS account to view your cart.</p>
     <a href={'/account?returnTo='+encodeURIComponent(route)}>Sign in</a>

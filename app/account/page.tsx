@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AccountPage({searchParams}:{searchParams:Promise<{returnTo?:string|string[],interrupted?:string|string[]}>}) {
-  const local=coffeeOrigin(await headers());
+  const local=await coffeeOrigin(await headers());
   const {returnTo,interrupted}=await searchParams;
   const destination=coffeeReturn(returnTo);
   const logout=interrupted==='logout';

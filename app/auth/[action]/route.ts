@@ -23,7 +23,7 @@ async function handle(request:NextRequest){
     return response;
   };
   try{
-    const origin=coffeeOrigin(request.headers);
+    const origin=await coffeeOrigin(request.headers);
     if(!origin)return unavailable();
     const url=new URL(action,origin);
     if(action==='/auth/callback')url.search=request.nextUrl.search;
