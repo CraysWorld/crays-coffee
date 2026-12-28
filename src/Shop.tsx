@@ -176,7 +176,21 @@ function Basket({checkout,pickupEnabled,store,connected,signedOut,children}:Cart
       reading=true;
       setBusy(true);
       try{
-        const data=await readCart(await api());
+        const sdk=await api();
+        let data:Cart;
+        try{
+          data=await readCart(sdk);
+        }catch(e){
+          // A brief outage during a tab switch can affect discovery. Retry only
+          // this read, never an edit, price confirmation or order submission.
+          if(!(e instanceof Error&&'code' in e&&e.code==='SHARED_CART_UNAVAILABLE'))throw e;
+          if(!active||refreshRequested)return;
+          setCart(null);
+          await new Promise(resolve=>setTimeout(resolve,450));
+          if(!active||refreshRequested)return;
+          if(document.hidden)throw e;
+          data=await readCart(sdk);
+        }
         if(active&&!refreshRequested){acceptCart(data);setError('');setNotice('')}
       }catch(e){
         if(active&&!refreshRequested){setCart(null);setError(message(e))}
