@@ -7,6 +7,7 @@ import {notFound,permanentRedirect} from "next/navigation";
 import {renderCoffeeNode} from "../../src/CoffeePageTree";
 import {Menu, Locations} from "../../src/Storefront";
 import {Navigation} from "../../src/Navigation";
+import {CoffeeOrders} from '../../src/CoffeeOrders';
 import {CoffeeCart} from "../../src/Shop";
 import region from "../../src/runtime/region.json";
 import publication from '../../src/runtime/coffee-menu.json';
@@ -41,7 +42,8 @@ export default async function Page({params}:Props){
   const session=origin?await getExactOidcServerSessionRead().catch(()=>null):null;
   const signedIn=session?.status==='ready';
   const basket=route==='/cart'||route==='/checkout';
-  const canReviewPickup=route==='/checkout'&&signedIn&&!!coffeePickupHost(origin)&&
+  const host=signedIn&&(route==='/checkout'||route==='/account/orders')?coffeePickupHost(origin):null;
+  const canReviewPickup=!!host&&(route==='/checkout'||typeof Reflect.get(host,'history')==='function')&&
     await import('../../src/runtime/shared-graph')
       .then(graph=>typeof Reflect.get(graph,'withCoffeePickupHost')==='function')
       .catch(()=>false);
@@ -80,7 +82,7 @@ export default async function Page({params}:Props){
   }
   const notice=notices[route];
   const content=notice?
-    <section className={route==='/account/orders'?'coffee-records':'intro'}><p>{notice}</p>
+    <section className={route==='/account/orders'?'coffee-records':'intro'}>{route==='/account/orders'&&canReviewPickup&&<CoffeeOrders/>}<p>{notice}</p>
       {route==='/account/orders'?<>
         <a href="https://member.crays.world/personal/club#payments" referrerPolicy="no-referrer">Orders &amp; invoices in CRAYS Member</a>
         <a href="/cart">View cart</a></>:route==='/contact'?<a href="mailto:info@crays.coffee">info@crays.coffee</a>:<a href="/account">My account</a>}
