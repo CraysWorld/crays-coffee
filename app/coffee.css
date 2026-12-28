@@ -8,7 +8,7 @@ body .coffee-nav{position:fixed;z-index:90;bottom:max(14px,env(safe-area-inset-b
 .gallery-arrows{display:flex;justify-content:center;gap:14px;margin:12px auto 28px}
 .gallery-arrows button{border:1px solid #fff9;border-radius:50%;font-size:22px}
 .coffee-images{display:flex;overflow-x:auto;gap:16px;scroll-snap-type:x mandatory;padding:0 3vw 18px;scroll-padding:3vw}
-.coffee-images img{width:clamp(270px,25vw,480px);height:auto;aspect-ratio:4/5;object-fit:cover;scroll-snap-align:start;border-radius:16px;border-top:4px solid #f60046}
+.coffee-images img{flex:none;width:clamp(270px,25vw,480px);height:clamp(337.5px,31.25vw,600px);aspect-ratio:4/5;object-fit:cover;scroll-snap-align:start;border-radius:16px;border-top:4px solid #f60046}
 .places,.fc-panel,.intro{color:#00234a;background:#f3efe6;text-align:center;padding:clamp(28px,5vw,84px) 5vw}
 .fc-panel>.places{padding:10px 0 42px}.places .eyebrow{letter-spacing:.13em;text-transform:uppercase;font-size:14px}
 .places h2,.fc-panel h1{font-size:clamp(40px,6vw,108px);letter-spacing:-.05em;line-height:1.04;margin:16px 0 24px}
