@@ -1,4 +1,5 @@
 'use client';
+import {usePickupStatus} from './usePickupStatus';
 import {PickupReview} from './PickupReview';
 import {useCoffeeReview} from './useCoffeeReview';
 import {Stock,MemberStock} from './MemberStock';
@@ -143,7 +144,10 @@ function Basket({checkout,pickupEnabled,store,connected,signedOut,children}:Cart
       return {orderId:order?.orderId,refs,changed};
     });
   }
-  const [submission,setSubmission]=useState<'sending'|'pending'|'unknown'>();
+  const [attempt,setSubmission]=useState<'sending'|'pending'|'unknown'>();
+  const status=usePickupStatus(checkout&&pickupEnabled&&cart?.nativeOrder?.lines.some(l=>l.pickupStore===store)
+    &&attempt!=='sending'?cart:null,!!attempt);
+  const submission=status??(attempt==='sending'?attempt:attempt?'unknown':undefined);
   const [notice,setNotice]=useState('');
   const [busy,setBusy]=useState(false);
   const locked=useRef(false);
@@ -257,7 +261,7 @@ function Basket({checkout,pickupEnabled,store,connected,signedOut,children}:Cart
     const lines=cart.nativeOrder.lines.filter(line=>refs.has(line.variantReference??''));
     return {...cart,nativeOrder:{...cart.nativeOrder,lines}};
   },[cart,refs]);
-  const verified=useCoffeeReview(checkout&&!busy&&!error&&selected.length&&typeof stock!=='string'&&!affected?reviewCart:null,store);
+  const verified=useCoffeeReview(checkout&&!submission&&!busy&&!error&&selected.length&&typeof stock!=='string'&&!affected?reviewCart:null,store);
   const checking=checkout&&(busy||stock==='loading'||verified==='checking');
   const unavailableOffer=checkout&&typeof stock==='string';
   const reviewReady=!checkout||(!checking&&!unavailableOffer&&!affected&&verified==='ready');
@@ -324,8 +328,12 @@ function Basket({checkout,pickupEnabled,store,connected,signedOut,children}:Cart
       <div className="order-info"><MapPin aria-hidden="true"/><div><strong>{region.title}, Malaysia</strong>
         <a href="/preorder">Pickup locations</a></div></div>
       {submission?<div role="status">
-        {submission==='pending'?'Test order saved. Payment pending. No pickup has been scheduled.':
-         submission==='unknown'?'We couldn’t verify the result. Check your orders before trying again.':'Saving your selection…'}
+        {submission==='checking'?'Checking your order status…':
+         submission==='pending'?'Test order saved. Payment pending. No pickup has been scheduled.':
+         submission==='unknown'?<>
+           <p>We couldn’t verify your order status. Check your orders before trying again.</p>
+           <button className="order-primary" type="button" disabled={busy} onClick={recheck}>Check order status</button>
+         </>:'Saving your selection…'}
       </div>:reviewPickup&&cart?.receiptId&&cart.cartVersion&&cart.nativeOrder?
         <PickupReview key={JSON.stringify([cart.receiptId,cart.cartVersion,store,selected.map(l=>[l.variantReference,l.quantity,l.totalMinorWithTax])])}
           store={store} money={money} onCommit={()=>setSubmission('sending')} onOutcome={setSubmission}
