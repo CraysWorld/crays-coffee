@@ -14,7 +14,7 @@ import publication from '../../src/runtime/coffee-menu.json';
 import pageData from "../../src/pages.generated.json";
 
 export const dynamic='force-dynamic';
-type Props={params:Promise<{slug?:string[]}>};
+type Props={searchParams:Promise<{item?:string|string[]}>;params:Promise<{slug?:string[]}>};
 const notices:Record<string,string>={
   '/gift-cards':'Gift cards and top-ups are currently unavailable.',
   '/wallet-sign-up':'Wallet registration is currently unavailable.',
@@ -33,7 +33,7 @@ export async function generateMetadata({params}:Props):Promise<Metadata>{
   return {title:page.title,description:page.description,alternates:{canonical},
     openGraph:{title:page.title,images:['https://www.crays.coffee/assets/crays-logo-white.svg']}};
 }
-export default async function Page({params}:Props){
+export default async function Page({params,searchParams}:Props){
   const {slug}=await params;
   const {page,route}=resolve(slug);
   if(route==='/locations')permanentRedirect('/preorder');
@@ -41,6 +41,8 @@ export default async function Page({params}:Props){
   const origin=await coffeeOrigin(await headers()).catch(()=>null);
   const session=origin?await getExactOidcServerSessionRead().catch(()=>null):null;
   const signedIn=session?.status==='ready';
+  const item=route==='/checkout'?(await searchParams).item:undefined;
+  if(item!==undefined&&(typeof item!=='string'||!publication.products.some(row=>row.sku==='CRAYS-COFFEE-'+item)))notFound();
   const basket=route==='/cart'||route==='/checkout';
   const host=signedIn&&(route==='/checkout'||route==='/account/orders')?coffeePickupHost(origin):null;
   const canReviewPickup=!!host&&(route==='/checkout'||typeof Reflect.get(host,'history')==='function')&&
@@ -64,7 +66,7 @@ export default async function Page({params}:Props){
             <a href="/preorder"><MapPin aria-hidden="true" size={17}/>{region.title}, Malaysia</a>}
         </div>
       </header>
-      {basket?<CoffeeCart checkout={route==='/checkout'} store={region.slug}
+      {basket?<CoffeeCart key={item??"cart"} product={item} checkout={route==='/checkout'} store={region.slug}
         pickupEnabled={canReviewPickup}
         signedOut={session?.status==='signed_out'} connected={coffeeCommerceEnabled()}>
         <section className="basket-discover" aria-label="From the menu">

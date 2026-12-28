@@ -64,7 +64,7 @@ export function AddCoffee({item,until,name,image,low,packaged}:{packaged:boolean
     (offer.stock==='IN_STOCK'||offer.stock==='LOW_STOCK');
   const locked=useRef(false);
   const [status,setStatus]=useState<'ready'|'saving'|'added'|'unknown'|'failed'|'store'>('ready');
-  async function add(){
+  async function add(quick:boolean){
     if(locked.current||!connected)return;
     locked.current=true;
     setStatus('saving');
@@ -78,11 +78,25 @@ export function AddCoffee({item,until,name,image,low,packaged}:{packaged:boolean
         setStatus('store');
         return;
       }
-      await sdk.addCoffeeToSavedMemberCart(cart,{...item,quantity:1,intentId:crypto.randomUUID(),
+      const checkout='/checkout?item='+encodeURIComponent(item.sku.slice('CRAYS-COFFEE-'.length));
+      // Reuse a saved line on quick checkout. Only Add to cart increments it.
+      const existing=cart.nativeOrder?.lines.find(line=>line.variantReference===item.variant);
+      if(quick&&existing){
+        if(existing.pickupStore!==region.slug||existing.sku!==item.sku)throw Error(changed);
+        window.location.assign(checkout);
+        return;
+      }
+      const updated=await sdk.addCoffeeToSavedMemberCart(cart,{...item,quantity:1,intentId:crypto.randomUUID(),
         signal:AbortSignal.timeout(45000),beforeDispatch:async()=>{
           if(Date.now()>=until)throw Error(changed);
           sent=true;
         }});
+      if(quick){
+        if(!verifiedCart(updated).nativeOrder?.lines.some(line=>line.pickupStore===region.slug&&
+            line.variantReference===item.variant&&line.sku===item.sku))throw Error(changed);
+        window.location.assign(checkout);
+        return;
+      }
       setStatus('added');
     }catch{setStatus(sent?'unknown':'failed')}
   }
@@ -95,15 +109,18 @@ export function AddCoffee({item,until,name,image,low,packaged}:{packaged:boolean
     const limited=low||offer.stock==='LOW_STOCK';
     return <div className="coffee-add" role="status">
       <p>{packaged?(limited?'Low stock':'In stock'):(limited?'Limited availability':'Available for pickup')}</p>
-      {status==='ready'||status==='saving'?<button type="button" disabled={status==='saving'} onClick={add}>
-        {status==='saving'?'Adding…':'Add to cart'}</button>:<>
+      {status==='ready'||status==='saving'?<div className="coffee-actions">
+        <button type="button" disabled={status==='saving'} onClick={()=>add(true)}>Checkout this item</button>
+        <button className="coffee-cart-add" type="button" disabled={status==='saving'} onClick={()=>add(false)}>
+          {status==='saving'?'Adding…':'Add to cart'}</button>
+      </div>:<>
         <p>{status==='store'?'Already in your cart for CRAYS Store pickup.':status==='added'?'Added to your cart.':status==='unknown'?uncertain:'This item couldn’t be added. Check your cart and refresh the menu.'}</p>
         {status==='added'?<a href="/checkout">Review order</a>:<a href="/cart">View cart</a>}</>}
     </div>;
   }
 }
 
-type CartProps={checkout:boolean;pickupEnabled?:boolean;store:string;connected:boolean;signedOut:boolean;children:React.ReactNode};
+type CartProps={checkout:boolean;product?:string;pickupEnabled?:boolean;store:string;connected:boolean;signedOut:boolean;children:React.ReactNode};
 export function CoffeeCart(props:CartProps){
   const basket=<Basket {...props} connected={props.connected&&!props.signedOut}/>;
   return props.checkout?<MemberStock connected={props.connected&&!props.signedOut} store={region}>{basket}</MemberStock>:basket;
@@ -121,7 +138,7 @@ function reviewIssue(line:Line,stock:React.ContextType<typeof Stock>){
   return null;
 }
 
-function Basket({checkout,pickupEnabled,store,connected,signedOut,children}:CartProps){
+function Basket({checkout,product,pickupEnabled,store,connected,signedOut,children}:CartProps){
   const stock=useContext(Stock);
   const [cart,setCart]=useState<Cart|null>(null);
   const [error,setError]=useState(connected?'':unavailable);
@@ -131,13 +148,17 @@ function Basket({checkout,pickupEnabled,store,connected,signedOut,children}:Cart
     setCart(next);
     if(!checkout)return;
     const order=next.nativeOrder;
-    // Select everything only on entry. An empty cart is still a completed read.
+    // A public menu slug is only a selection hint. Require exactly one current
+    // Coffee line and one unit. Never substitute another product after a change.
+    const matches=product===undefined?null:order?.lines.filter(line=>
+      line.pickupStore===store&&line.sku==='CRAYS-COFFEE-'+product)??[];
     setChoice(previous=>{
       const refs=new Map<string,Line>();
       let changed=previous?.changed??false;
       for(const line of order?.lines??[]){
         const ref=line.variantReference;
         if(!ref||line.pickupStore!==store)continue;
+        if(!previous&&matches&&(matches.length!==1||matches[0]!==line||line.quantity!==1))continue;
         const prior=previous?.refs.get(ref);
         const quantity=confirmed?.ref===ref?confirmed.quantity:prior?.quantity;
         if(!previous||(previous.orderId===order?.orderId&&prior&&prior.sku===line.sku&&
@@ -147,7 +168,7 @@ function Basket({checkout,pickupEnabled,store,connected,signedOut,children}:Cart
           changed=true;
         }
       }
-      return {orderId:order?.orderId,refs,changed,manual:previous?.manual};
+      return {orderId:order?.orderId,refs,changed,manual:previous?.manual??!!matches};
     });
   }
   const [attempt,setSubmission]=useState<'sending'|'pending'|'unknown'>();
@@ -345,7 +366,8 @@ function Basket({checkout,pickupEnabled,store,connected,signedOut,children}:Cart
   const failed=!signedOut&&!!error&&error!==expired;
   const reviewPickup=checkout&&pickupEnabled&&reviewReady&&selected.length>0&&hasItems&&cart?.receiptId&&cart.cartVersion&&cart.nativeOrder;
   const needsItems=!signedOut&&(error===expired||(!error&&!!cart&&!items.length));
-  const login='/account?returnTo='+(checkout?'%2Fcheckout':'%2Fcart');
+  const destination=product?'/checkout?item='+product:checkout?'/checkout':'/cart';
+  const login='/account?returnTo='+encodeURIComponent(destination);
   return <section className={signedOut?'coffee-basket basket-guest':'coffee-basket'} aria-label="Coffee pickup">
     <div>
       <h2 ref={orderHeading} tabIndex={-1}>{saved?'Your Coffee cart':'Your order'}<span>.</span></h2>
@@ -353,7 +375,10 @@ function Basket({checkout,pickupEnabled,store,connected,signedOut,children}:Cart
       {signedOut?<div className="basket-login"><p>Sign in to see your shared CRAYS cart.</p><a className="order-primary" href={login}>Sign in <ArrowRight/></a></div>:
         error?<p role="status">{busy?'Checking your cart…':error}</p>:!cart?<p role="status">Checking your cart…</p>:
         !items.length?<p role="status">{lines.length?'No items for CRAYS Coffee pickup.':'Your Coffee cart is empty.'}</p>:
-        <>{selectable&&<p role="status" className="coffee-selection">
+        <>{product!==undefined&&selectable&&!selected.length&&!choice?.changed&&<p role="status">
+          Check the item and quantity before selecting it. Nothing is selected.
+        </p>}
+        {selectable&&<p role="status" className="coffee-selection">
           <span>{selected.length} of {items.length} selected.</span>
           {reviewReady&&selected.length>0&&<strong className="selection-amount">{money(subtotal)}</strong>}
           <span>{choice?.changed?'Your cart changed. Select the updated items to include them.':'Unchecked items stay in your cart.'}</span>

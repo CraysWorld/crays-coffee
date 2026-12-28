@@ -633,3 +633,7 @@ body:has(.product-sheet[open]){overflow:hidden}
   .product-copy{padding:14px 20px 24px}
   .product-switch{margin-bottom:10px}
 }
+.coffee-actions{display:grid;gap:8px}
+.coffee-actions button{line-height:1.15;padding-inline:12px}
+.coffee-actions .coffee-cart-add{background:transparent;color:#00234a;border:1px solid #00234a66}
+.coffee-actions .coffee-cart-add:enabled:hover{background:#00234a;color:white}

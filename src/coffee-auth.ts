@@ -25,6 +25,7 @@ export async function coffeeOrigin(headers:Pick<Headers,'get'>){
 const destinations=new Set([
   '/','/menu','/cart','/preorder','/checkout','/account/orders',
   ...region.locations.map(place=>'/preorder#'+place.toLowerCase().replaceAll(' ','-')),
+  ...menu.products.map(item=>'/checkout?item='+item.sku.slice('CRAYS-COFFEE-'.length)),
   ...menu.products.map(item=>'/menu#product-'+item.sku.slice('CRAYS-COFFEE-'.length)),
 ]);
 export function coffeeReturn(value:unknown){

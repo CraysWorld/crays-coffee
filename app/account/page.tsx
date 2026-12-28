@@ -19,7 +19,7 @@ export default async function AccountPage({searchParams}:{searchParams:Promise<{
   const {returnTo,interrupted}=await searchParams;
   const destination=coffeeReturn(returnTo);
   const logout=interrupted==='logout';
-  const backLabel=destination.startsWith('/preorder#')?'Back to location':destination.startsWith('/menu#')?'Back to product':({
+  const backLabel=destination.startsWith('/checkout?item=')?'Back to checkout':destination.startsWith('/preorder#')?'Back to location':destination.startsWith('/menu#')?'Back to product':({
     '/':'Coffee home','/cart':'Back to cart','/checkout':'Back to checkout',
     '/account/orders':'Back to orders','/preorder':'Pickup locations'
   } as Record<string,string>)[destination]??'Back to menu';
