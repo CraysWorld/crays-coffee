@@ -1,8 +1,8 @@
 :root {
   --navy: #00234a;
   --navy-2: #001a36;
-  --coral: #ff315c;
-  --red: #f24f01;
+  --coral: var(--brand-red);
+  --red: var(--brand-red);
   --cream: #f0ece2;
   --paper: #fffaf0;
   --blue: #005dc6;
@@ -235,7 +235,7 @@ input {
   top: 320px;
   left: 2.8vw;
   width: 94vw;
-  color: rgba(255, 49, 92, 0.68);
+  color: rgba(var(--brand-red-rgb), 0.68);
   pointer-events: none;
   transform: translate3d(var(--crays-x, 0), var(--crays-y, 0), 0) rotate(var(--crays-r, -1.5deg));
   transform-origin: 48% 58%;
@@ -831,7 +831,7 @@ input {
 
 .apple-icon span:nth-child(3) {
   top: 32px;
-  background: #ff6c3f;
+  background: var(--brand-red);
 }
 
 .google-icon {
@@ -868,7 +868,7 @@ input {
 .google-icon span:nth-child(4) {
   top: 25%;
   left: 0;
-  background: #ea4335;
+  background: var(--brand-red);
 }
 
 .digital-visual {
@@ -898,7 +898,7 @@ input {
 
 .digital-cover-tint {
   background:
-    linear-gradient(90deg, rgba(242, 79, 1, 0.94), rgba(242, 79, 1, 0.65) 45%, rgba(242, 79, 1, 0.22)),
+    linear-gradient(90deg, rgba(var(--brand-red-rgb), 0.94), rgba(var(--brand-red-rgb), 0.65) 45%, rgba(var(--brand-red-rgb), 0.22)),
     linear-gradient(180deg, rgba(255, 223, 52, 0.18), rgba(0, 35, 74, 0.18));
   mix-blend-mode: multiply;
 }

@@ -2,12 +2,8 @@
 import {useEffect,useState} from 'react';
 import {ArrowUpRight, ChevronDown, MapPin} from 'lucide-react';
 
-// Illustration coordinates only. These are never pickup IDs or navigation targets.
-const points: Record<string,number[]>={
-  'Carnelian Tower':[37,41], 'Marina Hotel':[58,32], 'Golf Hotel':[18,20],
-  'Beach Club':[24,65], 'Water Park':[72,51]
-};
-type Place={name:string;address:string;url:string};
+import type {destination} from "./forestPlaces";
+type Place={name:string;address:string;url:string;spot:ReturnType<typeof destination>};
 export function ForestGuide({places,title}:{places:Place[];title:string}){
   const [active,setActive]=useState(0);
   useEffect(()=>{
@@ -21,6 +17,7 @@ export function ForestGuide({places,title}:{places:Place[];title:string}){
     setActive(index);
     try{sessionStorage.setItem('coffee.guide',places[index].name)}catch{}
   }
+  const area=places[active]?.spot?.area??"island";
   return <>
     <div className="forest-list">
       <p>Locations</p><h2 id="forest-title">{title}</h2>
@@ -35,14 +32,13 @@ export function ForestGuide({places,title}:{places:Place[];title:string}){
         </div>
       </div>)}
     </div>
-    <div className="forest-map" role="group" aria-label="Illustrated location guide">
-      {places.map(({name},i)=>{
-        const point=points[name];
-        return point&&<button key={name} type="button" aria-label={'Show '+name} aria-pressed={active===i}
-          title={name} style={{left:point[0]+'%',top:point[1]+'%'}} onClick={()=>show(i)}>
-          <span>{i+1}</span></button>
-      })}
-      <small>Illustration · Not to scale</small>
+    <div className="forest-map" data-area={area} role="group" aria-label="Forest City map">
+      {places.map(({name,spot},i)=>spot?.area===area&&
+        <button key={name} type="button" aria-label={'Show '+name} aria-pressed={active===i}
+          title={name} style={{left:spot.x+'%',top:spot.y+'%'}} onClick={()=>show(i)}>
+          <MapPin aria-hidden="true" size={42}/>
+        </button>)}
+      <a className="osm-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>
     </div>
   </>;
 }

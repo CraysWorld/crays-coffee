@@ -1,3 +1,4 @@
+import {destination} from "./forestPlaces";
 import {photosByName} from './locationPhotos';
 import 'server-only';
 import {withCatalogRuntime} from './catalog-runtime';
@@ -62,7 +63,7 @@ export function Locations({photos=false}:{photos?:boolean}={}){
           <div className="place-info">
             <h2>{place}</h2><address>{address}</address>
             <ChooseLocation name={place}/>
-            <a href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(query)}
+            <a href={destination(place)?.url??'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(query)}
                aria-label={'View '+(media?.[2]??place)+' on map'} rel="noreferrer" target="_blank">
               View map <ArrowUpRight size={18} aria-hidden="true"/>
             </a>
@@ -79,7 +80,7 @@ export function Locations({photos=false}:{photos?:boolean}={}){
   const places=region.locations.map(name=>{
     const address=(addresses as Record<string,string>)[name];
     const query=[photosByName[name]?.[2]??name,region.title,address,countryName].join(', ');
-    return {name,address,url:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(query)};
+    const spot=destination(name);return {name,address,spot,url:spot?.url??'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(query)};
   });
   return <section id="locations" className="forest-guide" aria-labelledby="forest-title">
     <ForestGuide places={places} title={region.title+', '+countryName}/>

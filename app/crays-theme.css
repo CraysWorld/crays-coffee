@@ -31,10 +31,12 @@
 }
 
 :root {
+  --brand-red-rgb: 255, 23, 79; /* #FF174F */
+  --brand-red: rgb(var(--brand-red-rgb));
   --navy: #051823;
   --navy-2: #08111f;
-  --coral: #f31248;
-  --red: #f31248;
+  --coral: var(--brand-red);
+  --red: var(--brand-red);
   --cream: #e4ebf3;
   --paper: #f5f7fa;
   --blue: #123f83;
@@ -46,7 +48,7 @@
   --crays-ocean: #0d3674;
   --crays-sky: #dce7f4;
   --crays-mist: #f5f7fa;
-  --crays-red: #f31248;
+  --crays-red: var(--brand-red);
   --crays-graphite: #32343a;
   --crays-muted: #687584;
   --crays-glass: rgba(255, 255, 255, 0.13);
@@ -71,9 +73,8 @@ body {
   text-rendering: geometricPrecision;
 }
 
-body::selection {
-  background: rgba(243, 18, 72, 0.22);
-}
+::selection { background: #d7edff; color: #001b32; }
+img::selection { background: transparent; }
 
 a,
 button,
@@ -274,7 +275,7 @@ img {
   bottom: -5vh;
   left: auto;
   width: min(74vw, 1180px);
-  color: rgba(243, 18, 72, 0.4);
+  color: rgba(var(--brand-red-rgb), 0.4);
   mix-blend-mode: screen;
 }
 
@@ -523,7 +524,7 @@ img {
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(90deg, rgba(243, 18, 72, 0.16), rgba(255, 255, 255, 0) 38%),
+    linear-gradient(90deg, rgba(var(--brand-red-rgb), 0.16), rgba(255, 255, 255, 0) 38%),
     repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.04) 0 1px, transparent 1px 110px);
 }
 
@@ -600,7 +601,7 @@ img {
 
 .digital-cover-tint {
   background:
-    linear-gradient(90deg, rgba(243, 18, 72, 0.85), rgba(13, 54, 116, 0.52) 54%, rgba(5, 24, 35, 0.1)),
+    linear-gradient(90deg, rgba(var(--brand-red-rgb), 0.85), rgba(13, 54, 116, 0.52) 54%, rgba(5, 24, 35, 0.1)),
     linear-gradient(180deg, rgba(5, 24, 35, 0), rgba(5, 24, 35, 0.48));
 }
 
@@ -660,7 +661,7 @@ img {
 .location-filter:hover,
 .preorder-filter:hover {
   border-color: var(--crays-red);
-  background: rgba(243, 18, 72, 0.1);
+  background: rgba(var(--brand-red-rgb), 0.1);
   color: var(--crays-red);
 }
 
@@ -776,7 +777,7 @@ img {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, rgba(243, 18, 72, 0.18), transparent 42%),
+    linear-gradient(90deg, rgba(var(--brand-red-rgb), 0.18), transparent 42%),
     linear-gradient(180deg, transparent, rgba(5, 24, 35, 0.62));
 }
 
@@ -1619,7 +1620,7 @@ img {
 
 .digital-cover-tint {
   background:
-    linear-gradient(145deg, rgba(243, 18, 72, 0.48), rgba(13, 54, 116, 0.68) 58%, rgba(5, 24, 35, 0.84)),
+    linear-gradient(145deg, rgba(var(--brand-red-rgb), 0.48), rgba(13, 54, 116, 0.68) 58%, rgba(5, 24, 35, 0.84)),
     linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(5, 24, 35, 0.42));
   mix-blend-mode: normal;
 }
@@ -1763,7 +1764,7 @@ img {
   min-height: min(940px, 100svh);
   padding: clamp(108px, 10vw, 160px) clamp(24px, 6vw, 112px) clamp(150px, 11vw, 190px);
   background:
-    radial-gradient(circle at 10% 12%, rgba(244, 18, 72, 0.11), transparent 28%),
+    radial-gradient(circle at 10% 12%, rgba(var(--brand-red-rgb), 0.11), transparent 28%),
     linear-gradient(180deg, #f8fafc 0%, #edf2f7 100%);
 }
 
@@ -1819,7 +1820,7 @@ img {
 
 .digital-cover-tint {
   background:
-    linear-gradient(145deg, rgba(243, 18, 72, 0.25), rgba(13, 54, 116, 0.56) 58%, rgba(5, 24, 35, 0.8));
+    linear-gradient(145deg, rgba(var(--brand-red-rgb), 0.25), rgba(13, 54, 116, 0.56) 58%, rgba(5, 24, 35, 0.8));
 }
 
 .wallet-phone {
@@ -1905,7 +1906,7 @@ img {
     linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
     radial-gradient(circle at 82% 12%, rgba(33, 66, 171, 0.34), transparent 34%),
-    radial-gradient(circle at 22% 0%, rgba(244, 18, 72, 0.14), transparent 28%),
+    radial-gradient(circle at 22% 0%, rgba(var(--brand-red-rgb), 0.14), transparent 28%),
     linear-gradient(180deg, #07101d 0%, #02060a 100%);
   background-size:
     72px 72px,
@@ -2029,15 +2030,15 @@ img {
     0 0 34px var(--social-glow);
 }
 
-.social-github { --social-accent: #f31248; --social-glow: rgba(243, 18, 72, 0.38); }
-.social-x { --social-accent: #f31248; --social-glow: rgba(243, 18, 72, 0.34); }
+.social-github { --social-accent: var(--brand-red); --social-glow: rgba(var(--brand-red-rgb), 0.38); }
+.social-x { --social-accent: var(--brand-red); --social-glow: rgba(var(--brand-red-rgb), 0.34); }
 .social-open-collective { --social-accent: #7f8cff; --social-glow: rgba(127, 140, 255, 0.5); }
-.social-reddit { --social-accent: #ff4500; --social-glow: rgba(255, 69, 0, 0.42); }
+.social-reddit { --social-accent: var(--brand-red); --social-glow: rgba(var(--brand-red-rgb), 0.42); }
 .social-telegram { --social-accent: #229ed9; --social-glow: rgba(34, 158, 217, 0.46); }
-.social-tiktok { --social-accent: #fe2c55; --social-glow: rgba(254, 44, 85, 0.5); }
-.social-youtube { --social-accent: #ff0033; --social-glow: rgba(255, 0, 51, 0.48); }
+.social-tiktok { --social-accent: var(--brand-red); --social-glow: rgba(var(--brand-red-rgb), 0.5); }
+.social-youtube { --social-accent: var(--brand-red); --social-glow: rgba(var(--brand-red-rgb), 0.48); }
 .social-linkedin { --social-accent: #0a66c2; --social-glow: rgba(10, 102, 194, 0.45); }
-.social-instagram { --social-accent: #dd2a7b; --social-glow: rgba(221, 42, 123, 0.52); }
+.social-instagram { --social-accent: var(--brand-red); --social-glow: rgba(var(--brand-red-rgb), 0.52); }
 .social-nostr { --social-accent: #7d35ff; --social-glow: rgba(125, 53, 255, 0.5); }
 .social-discord { --social-accent: #5865f2; --social-glow: rgba(88, 101, 242, 0.5); }
 
@@ -2127,7 +2128,7 @@ img {
   background:
     linear-gradient(rgba(5, 24, 35, 0.045) 1px, transparent 1px),
     linear-gradient(90deg, rgba(5, 24, 35, 0.045) 1px, transparent 1px),
-    radial-gradient(circle at 14% 18%, rgba(244, 18, 72, 0.16), transparent 28%),
+    radial-gradient(circle at 14% 18%, rgba(var(--brand-red-rgb), 0.16), transparent 28%),
     radial-gradient(circle at 88% 0%, rgba(13, 54, 116, 0.14), transparent 34%),
     #f8fafc;
   background-size:
@@ -2144,7 +2145,7 @@ img {
   top: clamp(22px, 4vw, 54px);
   left: 0;
   width: max-content;
-  color: rgba(244, 18, 72, 0.14);
+  color: rgba(var(--brand-red-rgb), 0.14);
   font-family: var(--font-display);
   font-size: clamp(54px, 9vw, 150px);
   font-weight: 900;
@@ -2212,7 +2213,7 @@ img {
 .culture-card-body {
   padding: 18px 20px 22px;
   background:
-    radial-gradient(circle at 15% 0%, rgba(244, 18, 72, 0.18), transparent 44%),
+    radial-gradient(circle at 15% 0%, rgba(var(--brand-red-rgb), 0.18), transparent 44%),
     #07101d;
 }
 
@@ -2284,7 +2285,7 @@ input {
     linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
     radial-gradient(circle at 84% 10%, rgba(33, 66, 171, 0.34), transparent 34%),
-    radial-gradient(circle at 9% 8%, rgba(243, 18, 72, 0.18), transparent 28%),
+    radial-gradient(circle at 9% 8%, rgba(var(--brand-red-rgb), 0.18), transparent 28%),
     linear-gradient(180deg, #071421 0%, #02070c 100%);
   background-size:
     72px 72px,
@@ -2749,7 +2750,7 @@ input {
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 28px;
   background:
-    radial-gradient(circle at 20% 20%, rgba(243, 18, 72, 0.22), transparent 32%),
+    radial-gradient(circle at 20% 20%, rgba(var(--brand-red-rgb), 0.22), transparent 32%),
     rgba(255, 255, 255, 0.035);
   transform: rotate(-4deg);
 }
@@ -3095,7 +3096,7 @@ input {
     linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
     radial-gradient(circle at 86% 20%, rgba(33, 66, 171, 0.28), transparent 34%),
-    radial-gradient(circle at 5% 34%, rgba(243, 18, 72, 0.2), transparent 34%),
+    radial-gradient(circle at 5% 34%, rgba(var(--brand-red-rgb), 0.2), transparent 34%),
     linear-gradient(180deg, #858d96 0%, #17304e 10%, #06111f 36%, #071421 100%);
   background-size:
     72px 72px,
@@ -3245,7 +3246,7 @@ input {
 
 .digital-lifestyle-visual .digital-cover-tint {
   background:
-    linear-gradient(145deg, rgba(243, 18, 72, 0.28), rgba(13, 54, 116, 0.24) 46%, rgba(5, 24, 35, 0.46)),
+    linear-gradient(145deg, rgba(var(--brand-red-rgb), 0.28), rgba(13, 54, 116, 0.24) 46%, rgba(5, 24, 35, 0.46)),
     linear-gradient(180deg, rgba(5, 24, 35, 0.08), rgba(5, 24, 35, 0.56));
   mix-blend-mode: normal;
 }
@@ -3300,7 +3301,7 @@ input {
     linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
     radial-gradient(circle at 82% 0%, rgba(33, 66, 171, 0.33), transparent 34%),
-    radial-gradient(circle at 18% 10%, rgba(243, 18, 72, 0.15), transparent 30%),
+    radial-gradient(circle at 18% 10%, rgba(var(--brand-red-rgb), 0.15), transparent 30%),
     linear-gradient(180deg, #07101d 0%, #03070b 62%, #000 100%);
   background-size:
     72px 72px,
@@ -3338,7 +3339,7 @@ input {
 .footer-actions {
   align-items: end;
   padding-top: clamp(30px, 4vw, 52px);
-  border-top: 1px solid rgba(243, 18, 72, 0.3);
+  border-top: 1px solid rgba(var(--brand-red-rgb), 0.3);
 }
 
 .crays-fund-footer .footer-legal {
@@ -3395,15 +3396,15 @@ input {
   box-shadow: 0 14px 30px rgba(0, 0, 0, 0.28);
 }
 
-.social-github { --social-glow: rgba(243, 18, 72, 0.74); }
-.social-x { --social-glow: rgba(243, 18, 72, 0.68); }
+.social-github { --social-glow: rgba(var(--brand-red-rgb), 0.74); }
+.social-x { --social-glow: rgba(var(--brand-red-rgb), 0.68); }
 .social-open-collective { --social-glow: rgba(91, 141, 255, 0.68); }
-.social-reddit { --social-glow: rgba(255, 91, 55, 0.72); }
+.social-reddit { --social-glow: rgba(var(--brand-red-rgb), 0.72); }
 .social-telegram { --social-glow: rgba(34, 158, 217, 0.7); }
-.social-tiktok { --social-glow: rgba(254, 44, 85, 0.7); }
-.social-youtube { --social-glow: rgba(255, 0, 51, 0.7); }
+.social-tiktok { --social-glow: rgba(var(--brand-red-rgb), 0.7); }
+.social-youtube { --social-glow: rgba(var(--brand-red-rgb), 0.7); }
 .social-linkedin { --social-glow: rgba(10, 102, 194, 0.72); }
-.social-instagram { --social-glow: rgba(221, 42, 123, 0.76); }
+.social-instagram { --social-glow: rgba(var(--brand-red-rgb), 0.76); }
 .social-nostr { --social-glow: rgba(125, 53, 255, 0.7); }
 .social-discord { --social-glow: rgba(88, 101, 242, 0.72); }
 
@@ -4337,7 +4338,7 @@ input {
   background:
     linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-    radial-gradient(circle at 0% 0%, rgba(243, 18, 72, 0.2), transparent 32%),
+    radial-gradient(circle at 0% 0%, rgba(var(--brand-red-rgb), 0.2), transparent 32%),
     radial-gradient(circle at 100% 4%, rgba(33, 66, 171, 0.28), transparent 36%),
     #02080d;
   background-size:
@@ -4626,7 +4627,7 @@ input {
 :root {
   --crays-reference-navy: #00234a;
   --crays-reference-blue: #005dc6;
-  --crays-reference-orange: #f24f01;
+  --crays-reference-orange: var(--brand-red);
   --crays-reference-yellow: #ffdf34;
   --crays-reference-cream: #f0ece2;
 }
@@ -5743,7 +5744,7 @@ h3,
 .crays-reference-page.contact-page .contact-form input:focus,
 .crays-reference-page.contact-page .contact-form textarea:focus,
 .crays-reference-page.contact-page .contact-form select:focus {
-  outline: 2px solid rgba(243, 18, 72, 0.62);
+  outline: 2px solid rgba(var(--brand-red-rgb), 0.62);
   outline-offset: 2px;
 }
 
