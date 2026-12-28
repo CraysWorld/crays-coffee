@@ -1,3 +1,4 @@
+import {photosByName} from './locationPhotos';
 import 'server-only';
 import {withCatalogRuntime} from './catalog-runtime';
 import {cache, Suspense} from 'react';
@@ -48,13 +49,6 @@ async function StoreInformation(){
 
 // The regional Store is not a pickup-point assignment. Never turn its address,
 // hours or menu into five independent pickup promises.
-const photosByName:Record<string,[string,string,string]>={
-  'Carnelian Tower':['tower.jpg','Tower','Carnelian Tower'],
-  'Marina Hotel':['marina1.jpg','Hotels','Forest City Marina Hotel'],
-  'Golf Hotel':['hotels-1.webp','Hotels','Forest City Golf Hotel'],
-  'Beach Club':['tourism-1.webp','Coast','Forest City Beachfront'],
-  'Water Park':['tourism-3.webp','Coast','Forest City Water Park'],
-};
 export function Locations({photos=false}:{photos?:boolean}={}){
   if(photos)return <section className="pickup-guide" aria-label="Locations" id="locations">
     <Suspense fallback={null}><StoreInformation/></Suspense>

@@ -1,3 +1,4 @@
+import {productPhoto} from './productPhoto';
 import 'server-only';
 import {coffeeCommerceEnabled} from './coffee-auth';
 import type {CoffeePublicCommerceModel} from './runtime/coffee-public-commerce';
@@ -40,7 +41,7 @@ const categories=Array.from(new Set(publication.products.map(item=>item.category
 type Product=typeof publication.products[number];
 function card(row:Product,eager:boolean,children:React.ReactNode){
   return /^[a-z0-9-]+\.(avif|png|jpeg|webp|jpg)$/i.test(row.image)?
-    <ProductCard src={'/__crays-coffee/products/'+row.image} name={row.name} eager={eager}>{children}</ProductCard>:
+    <ProductCard src={productPhoto(row.sku,row.image)} name={row.name} eager={eager}>{children}</ProductCard>:
     <><div className="missing-photo">Photo unavailable</div><h3>{row.name}</h3>{children}</>;
 }
 

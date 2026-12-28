@@ -1,6 +1,7 @@
 'use client';
 import {createContext,useContext,useState,type ReactNode} from 'react';
-import {MapPin,Minus,Plus} from 'lucide-react';
+import {photosByName} from './locationPhotos';
+import {MapPin,Minus,Plus,Check} from 'lucide-react';
 import {pickupPath} from './pickupPath';
 import region from './runtime/region.json';
 import addresses from './runtime/location-addresses.json';
@@ -35,14 +36,21 @@ export function ChooseLocation({name}:{name:string}){
 }
 export function PlaceChoice({disabled=false}:{disabled?:boolean}){
   const {place,choose}=usePickupChoice();
-  return <label className="place-choice">
-    <span><MapPin size={18} aria-hidden="true"/>Preferred pickup</span>
-    <select value={place} disabled={disabled} onChange={event=>choose(event.target.value)}>
-      <option value="">Choose a location</option>
-      {region.locations.map(p=><option key={p}>{p}</option>)}
-    </select>
+  return <div className="place-choice" role="group" aria-label="Preferred pickup">
+    <div className="place-heading"><MapPin size={17} aria-hidden="true"/>Preferred pickup</div>
+    <div className="place-options">
+      {region.locations.map(name=>
+        <button type="button" className="place-option" key={name} aria-pressed={place===name}
+          disabled={disabled} onClick={()=>choose(place===name?'':name)}>
+          <span className="place-picture">
+            <img src={'/__crays-coffee/places/'+photosByName[name][0]} alt="" width="56" height="56"/>
+            {place===name&&<Check size={16} aria-hidden="true" strokeWidth={3}/>}
+          </span>
+          {name}
+        </button>)}
+    </div>
     {place&&<small>{(addresses as Record<string,string>)[place]}</small>}
-  </label>;
+  </div>;
 }
 export function Quantity({value,set,disabled=false}:{value:number;set:(value:number)=>void;disabled?:boolean}){
   return <div className="coffee-quantity" role="group" aria-label="Quantity">

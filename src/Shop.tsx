@@ -1,4 +1,5 @@
 'use client';
+import {productPhoto} from './productPhoto';
 import {pickupPath} from './pickupPath';
 import {PlaceChoice,Quantity,usePickupChoice} from './PickupChoice';
 import {reviewPickup} from './coffeePickup';
@@ -487,7 +488,7 @@ function Basket({checkout,product,pickupEnabled,store,connected,signedOut,childr
                 }}/>
             </label>}
             {row?.name===line.name&&/^[a-z0-9-]+\.(avif|png|jpeg|webp|jpg)$/i.test(row.image)&&
-              <img src={'/__crays-coffee/products/'+row.image} alt="" width="92" height="92"/>}
+              <img src={productPhoto(line.sku,row.image)} alt="" width="92" height="92"/>}
             <div className="line-name"><strong>{saved&&<>{line.quantity} × </>}{line.name}</strong>{!saved&&<p>Quantity {line.quantity}</p>}
               {ref&&previousRefs?.includes(ref)&&<small className="coffee-prior-label">Previously saved</small>}
             </div>
