@@ -257,7 +257,7 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
     <div>
       <h2 ref={orderHeading} tabIndex={-1}>Your order<span>.</span></h2>
       {notice&&!error&&<p role="status">{notice}</p>}
-      {signedOut?<p>Sign in to see your shared CRAYS cart.</p>:
+      {signedOut?<div className="basket-login"><p>Sign in to see your shared CRAYS cart.</p><a className="order-primary" href={login}>Sign in <ArrowRight/></a></div>:
         error?<p role="status">{error}</p>:!cart?<p role="status">Checking your cart…</p>:
         !items.length?<p role="status">{lines.length?'No items for CRAYS Coffee pickup.':'Your Coffee cart is empty.'}</p>:
         <>{selectable&&<p role="status" className="coffee-selection">
@@ -322,10 +322,10 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
       </>}
       <div className="order-info"><ReceiptText aria-hidden="true"/><div><strong>{region.seller}</strong>
         <a href="/account/orders">Orders &amp; invoices</a></div></div>
-      {signedOut?<a className="order-primary" href={login}>Sign in <ArrowRight/></a>:
+      {!signedOut&&(
         error&&connected?<button className="order-primary" onClick={()=>window.location.reload()}>Refresh cart <ArrowRight/></button>:
         hasItems&&!checkout&&!busy?<a className="order-primary" href="/checkout">Review checkout <ArrowRight/></a>:
-        !hasItems&&(error||cart)?<a className="order-primary" href="/menu">View menu <ArrowRight/></a>:null}
+        !hasItems&&(error||cart)?<a className="order-primary" href="/menu">View menu <ArrowRight/></a>:null)}
       {checkout&&<a className="order-back" href="/cart">Back to cart</a>}
     </aside>
   </section>;

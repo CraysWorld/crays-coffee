@@ -490,8 +490,8 @@ body:has(.menu-lightbox[open]){overflow:hidden}
 .order-summary a:not(.order-primary),.order-summary button:not(.order-primary){display:inline-block;text-decoration:underline;font-size:16px;padding:5px 0}
 .order-summary a:not(.order-primary):hover,.order-summary button:not(.order-primary):hover{color:#ffdf34}
 .order-summary :focus-visible{outline-color:#ffdf34}
-.order-summary .order-primary{display:flex;width:100%;align-items:center;justify-content:center;gap:12px;background:#ffdf34;color:#00234a;border-radius:32px;padding:15px;text-decoration:none;font-weight:900}
-.order-summary .order-primary:hover{background:#ffed87}
+.coffee-basket .order-primary{display:flex;width:100%;align-items:center;justify-content:center;gap:12px;background:#ffdf34;color:#00234a;border-radius:32px;padding:15px;text-decoration:none;font-weight:900}
+.coffee-basket .order-primary:hover{background:#ffed87}
 .order-summary .order-back{margin-top:10px}
 .coffee-basket .coffee-subtotal{justify-content:space-between;font-size:21px;margin:0}
 .coffee-basket ul{margin:24px 0 16px;list-style:none;padding:0;border-bottom:1px solid #00234a29}
@@ -558,3 +558,6 @@ body:has(.menu-lightbox[open]){overflow:hidden}
   .selection-amount{display:inline;margin-left:auto;white-space:nowrap;font-size:20px;font-variant-numeric:tabular-nums}
 }
 .coffee-basket h2[tabindex]{scroll-margin-top:16px}
+
+.basket-login .order-primary{max-width:22rem}
+.basket-login .order-primary:focus-visible{outline:3px solid #00234a;outline-offset:4px}
