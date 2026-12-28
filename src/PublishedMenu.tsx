@@ -5,7 +5,8 @@ import {MemberStock,ProductDetails} from './MemberStock';
 import {AddCoffee} from './Shop';
 import publication from './runtime/coffee-menu.json';
 import region from './runtime/region.json';
-import {Categories,Photo} from './MenuBrowse';
+import {ProductCard,ProductPanel} from './ProductCard';
+import {Categories} from './MenuBrowse';
 import {OfferWindow} from './OfferWindow';
 
 const allergenLabels: Record<string, string> = {
@@ -36,26 +37,31 @@ const catalog=new Map(publication.products.map(item=>[item.sku,item]));
 const categories=Array.from(new Set(publication.products.map(item=>item.category)));
 
 type Product=typeof publication.products[number];
-function photo(row:Product,eager:boolean){
+function card(row:Product,eager:boolean,children:React.ReactNode){
   return /^[a-z0-9-]+\.(avif|png|jpeg|webp|jpg)$/i.test(row.image)?
-    <Photo src={'/__crays-coffee/products/'+row.image} name={row.name} eager={eager}/>:
-    <div className="missing-photo">Photo unavailable</div>;
+    <ProductCard src={'/__crays-coffee/products/'+row.image} name={row.name} eager={eager}>{children}</ProductCard>:
+    <><div className="missing-photo">Photo unavailable</div><h3>{row.name}</h3>{children}</>;
 }
 
 // The same server-side Member product master supplies names and media only.
 // Sale terms always require a fresh offer for this store.
-export function browseMenu(){
+export function browseMenu(configured:boolean){
   return <section className="published-menu">
     <Categories names={categories}/>
     {categories.map((category,index)=><section key={category}>
       <div className="category-heading"><h2 id={'category-'+index} tabIndex={-1}>{category}</h2>
-        {index===0&&<div className="browse-state"><p>Online ordering is temporarily unavailable.</p>
-      <a href="/menu">Check again</a></div>}
+        {index===0&&<div className="browse-state"><p>Online orders are unavailable at this location.</p>
+          {configured?<a href="/menu">Refresh menu</a>:<a href="/preorder">Pickup locations</a>}</div>}
       </div>
       <div className="items">{publication.products.filter(row=>row.category===category).map((row,i)=>
         <article key={row.sku.slice('CRAYS-COFFEE-'.length)} id={'product-'+row.sku.slice('CRAYS-COFFEE-'.length)} tabIndex={-1}>
-          {photo(row,index===0&&i<4)}
-          <h3>{row.name}</h3>
+          {card(row,index===0&&i<4,<ProductPanel>
+            <div className="product-offline">
+              <p>Online orders are unavailable at this location.</p>
+              <a href="/preorder">Pickup locations</a>
+              {configured&&<a href="/menu">Refresh menu</a>}
+            </div>
+          </ProductPanel>)}
         </article>)}</div>
     </section>)}
   </section>;
@@ -112,11 +118,10 @@ export function publishedMenu(offer:CoffeePublicCommerceModel){
         const packaged=category==='Products'||category==='Soft Drinks';
         const required=info.modifierGroups.some(g=>g.minSelections>0);
         return <article key={row.sku.slice('CRAYS-COFFEE-'.length)} id={'product-'+row.sku.slice('CRAYS-COFFEE-'.length)} tabIndex={-1}>
-          {photo(row,index===0&&rows.indexOf(row)<4)}
-          <h3>{info.displayName}</h3>
+          {card(row,index===0&&rows.indexOf(row)<4,
           <ProductDetails sku={row.sku} variantId={v.id} priceMinor={v.priceWithTax}
             shown={{description:info.description,ingredients:info.ingredientNames,allergens:info.allergenCodes}}>
-          <strong>{money(v.priceWithTax)}</strong>
+          <ProductPanel><strong>{money(v.priceWithTax)}</strong>
           <details><summary>Ingredients, allergens &amp; options</summary>
             <p>{info.description}</p><p>{info.ingredientNames.join(', ')}</p>
             <p>Allergens: {info.allergenCodes.map(allergenLabel).join(', ')||'No allergens listed'}</p>
@@ -133,12 +138,12 @@ export function publishedMenu(offer:CoffeePublicCommerceModel){
               {g.options.map(o=><p key={o.optionCode}>{o.displayName}
                 {o.priceDeltaMinor!==0&&(' '+(o.priceDeltaMinor>0?'+':'')+money(o.priceDeltaMinor))}</p>)}
             </div>)}
-          </details>
-          {v.stockLevel==='OUT_OF_STOCK'?<p>{packaged?'Sold out':'Unavailable for pickup'}</p>:
-            required?<p>Required options are unavailable for online pickup.</p>:
+          </details></ProductPanel>
+          {v.stockLevel==='OUT_OF_STOCK'?<ProductPanel><p>{packaged?'Sold out':'Unavailable for pickup'}</p></ProductPanel>:
+            required?<ProductPanel><p>Required options are unavailable for online pickup.</p></ProductPanel>:
             <AddCoffee packaged={packaged} name={row.name} image={row.image} low={v.stockLevel==='LOW_STOCK'}
               item={{sku:v.sku,variant:v.id,unitGrossMinor:v.priceWithTax}} until={until}/>}
-          </ProductDetails>
+          </ProductDetails>)}
         </article>;
       })}</div>
     </section>)}

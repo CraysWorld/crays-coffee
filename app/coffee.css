@@ -604,3 +604,32 @@ body:has(.menu-lightbox[open]){overflow:hidden}
 .coffee-basket .prior-coffee{font-size:16px;line-height:1.45;margin:12px 0}
 .prior-coffee a{color:inherit;font-weight:800;text-underline-offset:3px}
 .coffee-prior-label{display:block;color:#425870;font-size:15px;font-weight:600;margin-top:4px}
+
+/* Product detail and pickup actions */
+.product-open{cursor:pointer}
+body:has(.product-sheet[open]){overflow:hidden}
+.product-sheet{position:fixed;inset:0;margin:auto;padding:0;width:min(92vw,880px);max-width:100%;max-height:92dvh;border:0;border-radius:24px;color:#00234a;background:#fcf9f2;overscroll-behavior:contain}
+.product-sheet::backdrop{background:#001527c9}
+.product-layout{display:grid;grid-template-columns:1fr 1fr;align-items:center}
+.coffee-catalog .items .product-layout>img{display:block;width:100%;height:100%;max-height:62svh;object-fit:cover;border-radius:0}
+.product-copy{padding:60px clamp(22px,3vw,42px) 36px;min-width:0}
+.product-sheet :is(.product-close,.product-switch button){border:none;background:#00234a;color:white;border-radius:50%;display:grid;place-items:center;width:44px;height:44px;cursor:pointer}
+.product-sheet .product-close{position:absolute;top:12px;right:12px}
+.product-switch{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;text-transform:uppercase;letter-spacing:.1em;font-size:13px;font-weight:900}
+.product-sheet :is(.product-close,.product-switch button):hover,.coffee-add button:enabled:hover{color:#00234a;background:#ffed88}
+.coffee-catalog .items article .product-sheet h3{font-size:clamp(26px,3vw,42px);margin:0 0 12px}
+.product-options>strong{display:block;font-size:21px;margin-bottom:14px}
+.product-options summary{padding:12px 0;cursor:pointer;border-block:1px solid #00234a33}
+.coffee-catalog .product-options p{font-size:16px;line-height:1.45;margin:12px 0}
+.product-offline{display:none}
+.product-options .product-offline{display:block}
+.coffee-catalog .items .product-options a{display:flex;align-items:center;justify-content:center;min-height:46px;background:#ffdf34;color:#00234a;border-radius:28px;font-weight:800;text-decoration:none;padding:10px 16px;margin:12px 0 0}
+.coffee-catalog .items .product-options a:hover{background:#ffed88}
+.product-sheet :focus-visible{outline:3px solid #bb003b;outline-offset:3px}
+@media(max-width:720px){
+  .product-sheet{width:min(94vw,440px)}
+  .product-layout{grid-template-columns:1fr}
+  .coffee-catalog .items .product-layout>img{height:min(34svh,78vw);object-fit:cover}
+  .product-copy{padding:14px 20px 24px}
+  .product-switch{margin-bottom:10px}
+}

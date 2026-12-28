@@ -1,4 +1,5 @@
 'use client';
+import {ProductPanel} from './ProductCard';
 import {createContext,useContext,useEffect,useState,type ReactNode} from 'react';
 
 type Disclosure={description:string;ingredients:string[];allergens:string[]};
@@ -30,8 +31,8 @@ export function ProductDetails({sku,variantId,priceMinor,shown,children}:{
   const warning=mismatch?'Product information has changed.':offerChanged?'The offer has changed.':'';
   useEffect(()=>{if(warning)setSuperseded(warning)},[warning]);
   if(superseded||warning){
-    return <div className="coffee-add" role="status"><p>{warning||superseded}</p>
-      <button type="button" onClick={()=>window.location.reload()}>Refresh menu</button></div>;
+    return <ProductPanel><div className="coffee-add" role="status"><p>{warning||superseded}</p>
+      <button type="button" onClick={()=>window.location.reload()}>Refresh menu</button></div></ProductPanel>;
   }
   return children;
 }

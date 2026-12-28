@@ -1,4 +1,5 @@
 'use client';
+import {ProductPanel} from './ProductCard';
 import {usePickupStatus} from './usePickupStatus';
 import {PickupReview} from './PickupReview';
 import {useCoffeeReview} from './useCoffeeReview';
@@ -85,18 +86,21 @@ export function AddCoffee({item,until,name,image,low,packaged}:{packaged:boolean
       setStatus('added');
     }catch{setStatus(sent?'unknown':'failed')}
   }
-  if(stock==='login')return <a href={'/account?returnTo='+encodeURIComponent('/menu#product-'+item.sku.slice('CRAYS-COFFEE-'.length))}>Sign in to order</a>;
-  if(stock==='loading')return <p>Checking availability…</p>;
-  if(matched&&offer.stock==='OUT_OF_STOCK')return <p>{packaged?'Sold out':'Currently unavailable'}</p>;
-  if(!connected)return <p>Ordering is temporarily unavailable.</p>;
-  const limited=low||offer.stock==='LOW_STOCK';
-  return <div className="coffee-add" role="status">
-    <p>{packaged?(limited?'Low stock':'In stock'):(limited?'Limited availability':'Available for pickup')}</p>
-    {status==='ready'||status==='saving'?<button type="button" disabled={status==='saving'} onClick={add}>
-      {status==='saving'?'Adding…':'Add to cart'}</button>:<>
-      <p>{status==='store'?'Already in your cart for CRAYS Store pickup.':status==='added'?'Added to your cart.':status==='unknown'?uncertain:'This item couldn’t be added. Check your cart and refresh the menu.'}</p>
-      {status==='added'?<a href="/checkout">Review order</a>:<a href="/cart">View cart</a>}</>}
-  </div>;
+  return <ProductPanel>{controls()}</ProductPanel>;
+  function controls(){
+    if(stock==='login')return <a href={'/account?returnTo='+encodeURIComponent('/menu#product-'+item.sku.slice('CRAYS-COFFEE-'.length))}>Sign in to order</a>;
+    if(stock==='loading')return <p>Checking availability…</p>;
+    if(matched&&offer.stock==='OUT_OF_STOCK')return <p>{packaged?'Sold out':'Currently unavailable'}</p>;
+    if(!connected)return <p>Ordering is temporarily unavailable.</p>;
+    const limited=low||offer.stock==='LOW_STOCK';
+    return <div className="coffee-add" role="status">
+      <p>{packaged?(limited?'Low stock':'In stock'):(limited?'Limited availability':'Available for pickup')}</p>
+      {status==='ready'||status==='saving'?<button type="button" disabled={status==='saving'} onClick={add}>
+        {status==='saving'?'Adding…':'Add to cart'}</button>:<>
+        <p>{status==='store'?'Already in your cart for CRAYS Store pickup.':status==='added'?'Added to your cart.':status==='unknown'?uncertain:'This item couldn’t be added. Check your cart and refresh the menu.'}</p>
+        {status==='added'?<a href="/checkout">Review order</a>:<a href="/cart">View cart</a>}</>}
+    </div>;
+  }
 }
 
 type CartProps={checkout:boolean;pickupEnabled?:boolean;store:string;connected:boolean;signedOut:boolean;children:React.ReactNode};

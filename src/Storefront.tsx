@@ -17,5 +17,5 @@ export async function Menu({slug}:{slug?:string}){
   if(slug && slug!==region.slug)return unavailable;
   // The SDK validates the store directory as part of this same request.
   const offer=await menu(region.slug);
-  return publishedMenu(offer)??browseMenu();
+  return publishedMenu(offer)??browseMenu(offer.state!=='not_configured');
 }
