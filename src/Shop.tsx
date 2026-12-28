@@ -8,12 +8,13 @@ import {useContext,useEffect,useMemo,useRef,useState} from 'react';
 import {ArrowRight,RefreshCw,MapPin,ReceiptText,Minus,Plus,Trash2} from 'lucide-react';
 
 type Line={variantReference?:string;name:string;sku:string;pickupStore?:string;quantity:number;totalMinorWithTax:number};
-type Cart={state:string;recovery?:string;currency?:string;lines:readonly unknown[];clubSelection?:unknown;store:{slug:string};cartVersion?:number;receiptId?:string;pendingWrite?:unknown;
+type Cart={state:string;recovery?:string;currency?:string;lines:readonly unknown[];clubSelection?:unknown;store:{slug:string};cartVersion?:number;receiptId?:string;selectionCatalogue?:unknown;pendingWrite?:{receiptId:string;expectedStockEditTotal?:number};
   nativeOrder?:{orderId:string;currency:string;lines:Line[];totalMinorWithTax:number}|null};
 type Change={state:string;cart?:Cart};
 type Item={variant:string;sku:string;unitGrossMinor:number};
 export type Transport={
-  findMemberSharedClubCart():Promise<Cart|null>;
+  findMemberSharedClubCart(includeAdjustment?:boolean):Promise<Cart|null>;
+  resumeClubCartWrite(cart:Cart,catalogue:unknown,signal:AbortSignal):Promise<Change>;
   addCoffeeToSavedMemberCart(cart:Cart,input:Item&{quantity:number;intentId:string;signal:AbortSignal;beforeDispatch:()=>Promise<void>}):Promise<Cart>;
   editSavedClubCartLine(input:{displayed:Cart;storeSlug:string;expectedCartVersion:number;expectedReceiptId:string;
     reference:string;quantity:number|null;intentId:string;signal:AbortSignal;beforeDispatch:()=>void}):Promise<Change>;
@@ -24,6 +25,7 @@ const money=(n:number)=>usd.format(n/100);
 const retailStore='crays-retail-forest-city';
 const unavailable='We can’t load your cart right now. Please try again later.';
 const expired='Your cart has expired. Add an item from the menu to start a new cart.';
+const pendingMessage='Your quantity change needs a price check. Check the total before continuing.';
 const uncertain='We couldn’t confirm the change. Review your cart before trying again.';
 const changed='Your cart or the offer changed. Refresh to see the latest details.';
 
@@ -45,7 +47,7 @@ function verifiedCart(cart:Cart|null){
   return cart;
 }
 function message(e:unknown){
-  if(e instanceof Error&&[changed,unavailable,expired].includes(e.message))return e.message;
+  if(e instanceof Error&&[changed,unavailable,expired,pendingMessage].includes(e.message))return e.message;
   return unavailable;
 }
 
@@ -150,6 +152,7 @@ function Basket({checkout,pickupEnabled,store,connected,signedOut,children}:Cart
   const [acknowledged,setAcknowledged]=useState<typeof choice>();
   const saved=typeof status==='object'&&status.pending?status.matches:undefined;
   const submission=(saved?'pending':typeof status==='string'?status:undefined)??(attempt==='sending'?attempt:attempt?'unknown':undefined);
+  const [pendingEdit,setPendingEdit]=useState<Cart|null>(null);
   const [notice,setNotice]=useState('');
   const [busy,setBusy]=useState(false);
   const locked=useRef(false);
@@ -167,6 +170,14 @@ function Basket({checkout,pickupEnabled,store,connected,signedOut,children}:Cart
     let active=true;
     let reading=false;
     let refreshRequested=false;
+    async function discover(sdk:Transport){
+      const next=await sdk.findMemberSharedClubCart(true);
+      if(next?.pendingWrite&&next.selectionCatalogue){
+        if(active&&!refreshRequested)setPendingEdit(next);
+        throw Error(pendingMessage);
+      }
+      return verifiedCart(next);
+    }
     // Member may have changed the same order while Coffee was in the background.
     // Re-read only. Never replay a command or race a pending edit.
     const load=async()=>{
@@ -180,7 +191,7 @@ function Basket({checkout,pickupEnabled,store,connected,signedOut,children}:Cart
         const sdk=await api();
         let data:Cart;
         try{
-          data=await readCart(sdk);
+          data=await discover(sdk);
         }catch(e){
           // A brief outage during a tab switch can affect discovery. Retry only
           // this read, never an edit, price confirmation or order submission.
@@ -190,9 +201,9 @@ function Basket({checkout,pickupEnabled,store,connected,signedOut,children}:Cart
           await new Promise(resolve=>setTimeout(resolve,450));
           if(!active||refreshRequested)return;
           if(document.hidden)throw e;
-          data=await readCart(sdk);
+          data=await discover(sdk);
         }
-        if(active&&!refreshRequested){acceptCart(data);setError('');setNotice('')}
+        if(active&&!refreshRequested){setPendingEdit(null);acceptCart(data);setError('');setNotice('')}
       }catch(e){
         if(active&&!refreshRequested){setCart(null);setError(message(e))}
       }finally{
@@ -213,6 +224,33 @@ function Basket({checkout,pickupEnabled,store,connected,signedOut,children}:Cart
       document.removeEventListener('visibilitychange',load);
     };
   },[connected,store,retry,checkout]);
+  // Only an explicit customer action may resume a receipt-bound price check.
+  // Never send the quantity command again, even if its response was lost.
+  async function resumeEdit(){
+    if(!pendingEdit?.pendingWrite||!pendingEdit.selectionCatalogue||busy||locked.current)return;
+    locked.current=true;
+    returnedDuringEdit.current=false;
+    setBusy(true);
+    try{
+      const sdk=await api();
+      const result=await sdk.resumeClubCartWrite(pendingEdit,pendingEdit.selectionCatalogue,AbortSignal.timeout(30000));
+      if(result.state!=='confirmed'||!result.cart)throw Error(uncertain);
+      const next=verifiedCart(result.cart);
+      if(next.receiptId!==pendingEdit.pendingWrite.receiptId||next.cartVersion!==pendingEdit.cartVersion||
+        next.store.slug!==pendingEdit.store.slug)throw Error(changed);
+      setPendingEdit(null);
+      setError('');
+      setNotice('Quantity confirmed. Review your updated cart.');
+      acceptCart(next);
+      if(checkout)window.dispatchEvent(new Event('coffee:refresh-stock'));
+    }catch{
+      setError('We couldn’t verify the new total. Check again before continuing.');
+    }finally{
+      locked.current=false;
+      setBusy(false);
+      if(returnedDuringEdit.current)recheck();
+    }
+  }
   async function edit(line:Line,quantity:number|null){
     if(busy||locked.current||line.pickupStore!==store||!line.variantReference||!cart?.cartVersion||!cart.receiptId)return;
     locked.current=true;
@@ -225,6 +263,12 @@ function Basket({checkout,pickupEnabled,store,connected,signedOut,children}:Cart
       const result=await sdk.editSavedClubCartLine({displayed:cart,storeSlug:cart.store.slug,
         expectedCartVersion:cart.cartVersion,expectedReceiptId:cart.receiptId,reference:line.variantReference,
         quantity,intentId:crypto.randomUUID(),signal:AbortSignal.timeout(45000),beforeDispatch:()=>{sent=true}});
+      if(result.state==='pending'&&result.cart?.pendingWrite&&result.cart.selectionCatalogue){
+        setPendingEdit(result.cart);
+        setCart(null);
+        setError(pendingMessage);
+        return;
+      }
       // First verify the receipt of our own edit before processing any
       // return from Member that occurred during confirmation.
       if(result.state!=='confirmed'||!result.cart)throw Error(uncertain);
@@ -396,6 +440,9 @@ function Basket({checkout,pickupEnabled,store,connected,signedOut,children}:Cart
         <a href="/account/orders">Orders &amp; invoices</a></div></div>
       {checkout&&!submission&&failed&&<p className="checkout-status" role="status">Payment is unavailable until we can verify your cart.</p>}
       {!signedOut&&(
+        failed&&pendingEdit?<button type="button" className="order-primary" disabled={busy||!!submission} onClick={resumeEdit}>
+          <RefreshCw size={18} aria-hidden="true"/>{busy?'Checking total…':'Check updated total'}
+        </button>:
         failed?<button type="button" className="order-primary" disabled={busy||!!submission}
           onClick={()=>connected?recheck():window.location.reload()}>
           <RefreshCw size={18} aria-hidden="true"/>{busy?'Checking cart…':'Reload cart'}
