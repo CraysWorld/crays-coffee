@@ -2,7 +2,7 @@
 import {useCoffeeReview} from './useCoffeeReview';
 import {Stock,MemberStock} from './MemberStock';
 import region from './runtime/region.json';
-import {useContext,useEffect,useRef,useState} from 'react';
+import {useContext,useEffect,useMemo,useRef,useState} from 'react';
 import {ArrowRight,MapPin,ReceiptText,Minus,Plus,Trash2} from 'lucide-react';
 
 type Line={variantReference?:string;name:string;sku:string;pickupStore?:string;quantity:number;totalMinorWithTax:number};
@@ -120,6 +120,8 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
   const [busy,setBusy]=useState(false);
   const locked=useRef(false);
   const returnedDuringEdit=useRef(false);
+  const [retry,setRetry]=useState(0);
+  function recheck(){window.dispatchEvent(new Event('coffee:refresh-stock'));setRetry(n=>n+1)}
   useEffect(()=>{
     if(!connected)return;
     let active=true;
@@ -156,7 +158,7 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
       window.removeEventListener('focus',load);
       document.removeEventListener('visibilitychange',load);
     };
-  },[connected,store]);
+  },[connected,store,retry]);
   async function edit(line:Line,quantity:number|null){
     if(busy||locked.current||line.pickupStore!==store||!line.variantReference||!cart?.cartVersion||!cart.receiptId)return;
     locked.current=true;
@@ -209,12 +211,25 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
   const lines=cart?.nativeOrder?.lines??[];
   const items=lines.filter(line=>line.pickupStore===store);
   const retail=lines.filter(line=>line.pickupStore===retailStore);
-  const subtotal=items.reduce((sum,line)=>sum+line.totalMinorWithTax,0);
+  // Keep the choice in this checkout only. Never remove unchecked lines from Member.
+  const [choice,setChoice]=useState<{orderId:string;refs:Set<string>}>();
+  const orderId=cart?.nativeOrder?.orderId;
+  const refs=checkout&&orderId===choice?.orderId?choice?.refs:undefined;
+  const included=(line:Line)=>!refs||refs.has(line.variantReference??'');
+  const selected=items.filter(included);
+  const subtotal=selected.reduce((sum,line)=>sum+line.totalMinorWithTax,0);
   const issues=checkout?items.map(line=>reviewIssue(line,stock)):[];
-  const verified=useCoffeeReview(checkout&&!busy&&!error&&items.length&&typeof stock!=='string'&&!issues.some(Boolean)?cart:null,store);
+  const affected=issues.some((issue,i)=>issue&&included(items[i]));
+  const reviewCart=useMemo(()=>{
+    if(!cart?.nativeOrder||!refs)return cart;
+    const lines=cart.nativeOrder.lines.filter(line=>refs.has(line.variantReference??''));
+    return {...cart,nativeOrder:{...cart.nativeOrder,lines}};
+  },[cart,refs]);
+  const verified=useCoffeeReview(checkout&&!busy&&!error&&selected.length&&typeof stock!=='string'&&!affected?reviewCart:null,store);
   const checking=checkout&&(busy||stock==='loading'||verified==='checking');
   const unavailableOffer=checkout&&typeof stock==='string';
-  const reviewReady=!checkout||(!checking&&!unavailableOffer&&!issues.some(Boolean)&&verified==='ready');
+  const reviewReady=!checkout||(!checking&&!unavailableOffer&&!affected&&verified==='ready');
+  const selectable=checkout&&!!orderId&&(items.length>1||!!refs);
   const hasItems=!!cart&&!error&&items.length>0;
   const login='/account?returnTo='+(checkout?'%2Fcheckout':'%2Fcart');
   return <section className="coffee-basket" aria-label="Coffee pickup">
@@ -224,22 +239,32 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
       {signedOut?<p>Sign in to see your shared CRAYS cart.</p>:
         error?<p role="status">{error}</p>:!cart?<p role="status">Checking your cart…</p>:
         !items.length?<p role="status">{lines.length?'No items for CRAYS Coffee pickup.':'Your Coffee cart is empty.'}</p>:
+        <>{selectable&&<p role="status">{selected.length} of {items.length} selected. Unchecked items stay in your cart.</p>}
         <ul aria-busy={busy||checking}>{items.map((line,i)=>{
           const row=typeof stock==='string'?undefined:stock.get(line.sku);
-          return <li key={line.variantReference}>
+          const ref=line.variantReference;
+          return <li key={ref}>
+            {selectable&&ref&&orderId&&<label className="coffee-select">
+              <input type="checkbox" aria-label={'Include '+line.name+' in checkout'} disabled={busy}
+                checked={included(line)} onChange={event=>{
+                  const next=new Set(selected.map(item=>item.variantReference??''));
+                  if(event.target.checked)next.add(ref);else next.delete(ref);
+                  setChoice({orderId,refs:next});
+                }}/>
+            </label>}
             {row?.name===line.name&&/^[a-z0-9-]+\.(avif|png|jpeg|webp|jpg)$/i.test(row.image)&&
               <img src={'/__crays-coffee/products/'+row.image} alt="" width="92" height="92"/>}
             <div className="line-name"><strong>{line.name}</strong><p>Quantity {line.quantity}</p></div>
             <div className="coffee-quantity">
               <button disabled={busy||line.quantity<=1} aria-label={'Decrease '+line.name} onClick={()=>edit(line,line.quantity-1)}><Minus size={17}/></button>
               <span>{line.quantity}</span>
-              <button disabled={busy||line.quantity>=100||(checkout&&(!reviewReady||!!issues[i]))} aria-label={'Increase '+line.name} onClick={()=>edit(line,line.quantity+1)}><Plus size={17}/></button>
+              <button disabled={busy||line.quantity>=100||(checkout&&(!included(line)||!reviewReady||!!issues[i]))} aria-label={'Increase '+line.name} onClick={()=>edit(line,line.quantity+1)}><Plus size={17}/></button>
               <button disabled={busy} aria-label={'Remove '+line.name} onClick={()=>edit(line,null)}><Trash2 size={17}/></button>
             </div>
-            {checkout&&!checking&&issues[i]?<strong className="line-issue" role="status">{issues[i]}</strong>:
+            {!included(line)?<strong className="coffee-later">In cart</strong>:checkout&&!checking&&issues[i]?<strong className="line-issue" role="status">{issues[i]}</strong>:
               reviewReady&&<strong>{money(line.totalMinorWithTax)}</strong>}
           </li>;
-        })}</ul>}
+        })}</ul></>}
       {!checkout&&retail.length>0&&<section className="store-lines" aria-label="CRAYS Store pickup">
         <h3>CRAYS Store</h3>
         <p>These items stay in your cart when you check out at Coffee.</p>
@@ -257,14 +282,15 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
       <div className="order-info"><MapPin aria-hidden="true"/><div><strong>{region.title}, Malaysia</strong>
         <a href="/preorder">Pickup locations</a></div></div>
       {hasItems&&<>
-        {reviewReady?<p className="coffee-subtotal">Coffee subtotal <strong>{money(subtotal)}</strong></p>:
+        {!selected.length?<p role="status">Select an item to review your order.</p>:
+          reviewReady?<p className="coffee-subtotal">Coffee subtotal <strong>{money(subtotal)}</strong></p>:
           checking?<p role="status">Checking prices and availability…</p>:
           stock==='login'?<a href={login}>Sign in to review your order</a>:
           verified==='expired'||verified==='failed'?<div role="status">
             <p>{verified==='expired'?'Your price check expired.':'We couldn’t verify your order. Check prices and availability again.'}</p>
-            <button type="button" onClick={()=>window.location.reload()}>Check again</button></div>:
+            <button type="button" onClick={recheck}>Check again</button></div>:
           unavailableOffer?<div role="status"><p>Availability could not be checked.</p>
-            <button type="button" onClick={()=>window.location.reload()}>Check again</button></div>:
+            <button type="button" onClick={recheck}>Check again</button></div>:
           <p role="status">Review the affected items in your cart before ordering.</p>}
         {busy&&!checkout&&<p role="status">Updating your cart…</p>}
         {checkout&&<p role="status">Pickup and payment are not available yet. No order has been placed.</p>}

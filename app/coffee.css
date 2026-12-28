@@ -546,3 +546,7 @@ body:has(.menu-lightbox[open]){overflow:hidden}
   .coffee-basket ul{margin-block:8px 0}
   .coffee-basket li{padding-block:8px;row-gap:6px}
 }
+.coffee-select{display:grid;place-items:center;min-height:44px;width:44px;margin-inline:-10px;cursor:pointer}
+.coffee-select input{width:21px;height:21px;accent-color:#00234a;cursor:pointer;scroll-margin-block:100px}
+.coffee-select input:focus-visible{outline:3px solid #005bb8;outline-offset:4px}
+.coffee-later{font-size:15px;color:#425870}
