@@ -1,6 +1,6 @@
 'use client';
-import {useState,type PointerEvent,type ReactNode} from 'react';
-import {ArrowRight, Plus} from 'lucide-react';
+import {type PointerEvent,type ReactNode} from 'react';
+import {ArrowRight} from 'lucide-react';
 
 function reset(event:PointerEvent<HTMLElement>){
   for(const name of ['crays-x','crays-y','crays-r','hero-img-x','hero-img-y','hero-overlay-x','hero-overlay-y'])
@@ -29,20 +29,8 @@ export function CoffeeHero({children}:{children:ReactNode}){
     onPointerLeave={reset} onPointerCancel={reset}>{children}</section>;
 }
 
-const details=[
-  ['Fast ritual','A quick coffee on the way to work or between classes. Find your nearest pickup spot in Locations.'],
-  ['Balanced cup','The sweetness of milk softens the roast. Try a flat white for a stronger coffee taste or a latte for a creamier finish.'],
-  ['Social fuel','Meeting friends in Forest City? Pick a spot together and share a coffee by the water.'],
-];
-
 export function CoffeeActions(){
-  const [active,setActive]=useState<number|null>(null);
-  return <div className="catalyst-actions" onKeyDown={event=>{if(event.key==='Escape')setActive(null)}}>
+  return <div className="catalyst-actions">
     <a className="coffee-menu-link" href="/menu">See Menu <ArrowRight aria-hidden="true"/></a>
-    {details.map(([title],index)=><button key={title} type="button" aria-expanded={active===index}
-      aria-controls={'coffee-detail-'+index} onClick={()=>setActive(active===index?null:index)}>
-      {title}<Plus aria-hidden="true"/></button>)}
-    {details.map(([title,copy],index)=><div key={title} id={'coffee-detail-'+index}
-      hidden={active!==index}>{copy}</div>)}
   </div>;
 }
