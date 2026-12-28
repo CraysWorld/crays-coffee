@@ -520,7 +520,7 @@ function Basket({checkout,product,pickupEnabled,store,connected,signedOut,childr
     </div>
     <aside className="order-summary">
       <h3>Order summary</h3>
-      {!submission&&!saved&&(hasItems||place)&&<PlaceChoice disabled={!!busy}/>}
+      {!submission&&!saved&&<PlaceChoice disabled={!!busy}/>}
       {submission?<div role="status">
         {submission==='checking'?'Checking your order status…':
          submission==='pending'?<>
