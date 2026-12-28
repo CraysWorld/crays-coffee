@@ -1,4 +1,5 @@
 'use client';
+import {useCoffeeReview} from './useCoffeeReview';
 import {Stock,MemberStock} from './MemberStock';
 import region from './runtime/region.json';
 import {useContext,useEffect,useRef,useState} from 'react';
@@ -6,7 +7,7 @@ import {ArrowRight,MapPin,ReceiptText,Minus,Plus,Trash2} from 'lucide-react';
 
 type Line={variantReference?:string;name:string;sku:string;pickupStore?:string;quantity:number;totalMinorWithTax:number};
 type Cart={state:string;recovery?:string;currency?:string;lines:readonly unknown[];clubSelection?:unknown;store:{slug:string};cartVersion?:number;receiptId?:string;pendingWrite?:unknown;
-  nativeOrder?:{currency:string;lines:Line[];totalMinorWithTax:number}|null};
+  nativeOrder?:{orderId:string;currency:string;lines:Line[];totalMinorWithTax:number}|null};
 type Change={state:string;cart?:Cart};
 type Item={variant:string;sku:string;unitGrossMinor:number};
 export type Transport={
@@ -210,9 +211,10 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
   const retail=lines.filter(line=>line.pickupStore===retailStore);
   const subtotal=items.reduce((sum,line)=>sum+line.totalMinorWithTax,0);
   const issues=checkout?items.map(line=>reviewIssue(line,stock)):[];
-  const checking=checkout&&(busy||stock==='loading');
+  const verified=useCoffeeReview(checkout&&!busy&&!error&&items.length&&typeof stock!=='string'&&!issues.some(Boolean)?cart:null,store);
+  const checking=checkout&&(busy||stock==='loading'||verified==='checking');
   const unavailableOffer=checkout&&typeof stock==='string';
-  const reviewReady=!checkout||(!checking&&!unavailableOffer&&!issues.some(Boolean));
+  const reviewReady=!checkout||(!checking&&!unavailableOffer&&!issues.some(Boolean)&&verified==='ready');
   const hasItems=!!cart&&!error&&items.length>0;
   const login='/account?returnTo='+(checkout?'%2Fcheckout':'%2Fcart');
   return <section className="coffee-basket" aria-label="Coffee pickup">
@@ -258,6 +260,9 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
         {reviewReady?<p className="coffee-subtotal">Coffee subtotal <strong>{money(subtotal)}</strong></p>:
           checking?<p role="status">Checking prices and availability…</p>:
           stock==='login'?<a href={login}>Sign in to review your order</a>:
+          verified==='expired'||verified==='failed'?<div role="status">
+            <p>{verified==='expired'?'Your price check expired.':'We couldn’t verify your order. Check prices and availability again.'}</p>
+            <button type="button" onClick={()=>window.location.reload()}>Check again</button></div>:
           unavailableOffer?<div role="status"><p>Availability could not be checked.</p>
             <button type="button" onClick={()=>window.location.reload()}>Check again</button></div>:
           <p role="status">Review the affected items in your cart before ordering.</p>}
