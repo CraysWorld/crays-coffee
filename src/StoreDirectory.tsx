@@ -8,7 +8,7 @@ import {Photo} from './MenuBrowse';
 import {ChooseLocation} from './PickupChoice';
 import {PlaceFilters} from './PlaceFilters';
 import {ArrowUpRight} from 'lucide-react';
-import {shop} from './member';
+import {ForestGuide} from './ForestGuide';
 import addresses from './runtime/location-addresses.json';
 
 const directory=cache(()=>withCatalogRuntime(loadCoffeePublicStoreDirectory));
@@ -76,15 +76,13 @@ export function Locations({photos=false}:{photos?:boolean}={}){
       <a href="https://www.fcmarinahotel.com/">Forest City Marina Hotel</a> · <a href="https://forestcitysfz.com/en/hotels">Forest City Golf Hotel</a> · <a href="https://forestcitysfz.com/en/tourism">Forest City coastline and Water Park</a>
     </details></div>
   </section>;
-  return <section className="places region-directory" id="locations">
-    <p className="eyebrow">CRAYS Coffee<span> · </span><b>{countryName}</b></p>
-    <h2>{region.title}</h2>
-    <div className="directory-status"><Suspense fallback={null}>
-      <StoreInformation/>
-    </Suspense></div>
-    <p className="location-heading">Locations</p>
-    <ul>{region.locations.map(place=><li key={place}><h3><a href={"/preorder#"+place.toLowerCase().replaceAll(" ","-")}>{place}</a></h3>
-      <address>{(addresses as Record<string,string>)[place]}</address></li>)}</ul>
-    <a href={shop.menu}>View menu</a>
+  const places=region.locations.map(name=>{
+    const address=(addresses as Record<string,string>)[name];
+    const query=[photosByName[name]?.[2]??name,region.title,address,countryName].join(', ');
+    return {name,address,url:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(query)};
+  });
+  return <section id="locations" className="forest-guide" aria-labelledby="forest-title">
+    <ForestGuide places={places} title={region.title+', '+countryName}/>
+    <Suspense fallback={null}><StoreInformation/></Suspense>
   </section>;
 }
