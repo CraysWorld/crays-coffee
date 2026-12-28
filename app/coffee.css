@@ -522,6 +522,7 @@ body:has(.menu-lightbox[open]){overflow:hidden}
   .order-summary h3{order:-2;margin-bottom:12px}
   .coffee-basket .coffee-subtotal{order:-1;flex-wrap:wrap;gap:4px 12px;padding:12px 0}
   .coffee-subtotal strong{white-space:nowrap}
+  .order-summary .checkout-status{order:-1;margin:0 0 12px}
   .order-summary .order-info{padding:14px 0}
 }
 @media(max-width:580px){

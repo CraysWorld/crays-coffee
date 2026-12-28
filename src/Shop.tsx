@@ -117,21 +117,29 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
   const [cart,setCart]=useState<Cart|null>(null);
   const [error,setError]=useState(connected?'':unavailable);
   // Keep the choice in this checkout only. Never remove unchecked lines from Member.
-  const [choice,setChoice]=useState<{orderId:string;refs:Set<string>}>();
-  function acceptCart(next:Cart){
+  const [choice,setChoice]=useState<{orderId?:string;refs:Map<string,Line>;changed:boolean}>();
+  function acceptCart(next:Cart,confirmed?:{ref:string;quantity:number|null}){
     setCart(next);
     if(!checkout)return;
     const order=next.nativeOrder;
-    if(!order){setChoice(undefined);return}
-    const available=order.lines.flatMap(line=>
-      line.pickupStore===store&&line.variantReference?[line.variantReference]:[]);
-    // A later read can remove a selection but never opt in another tab's additions.
-    setChoice(previous=>({
-      orderId:order.orderId,
-      refs:new Set(previous?.orderId===order.orderId
-        ? available.filter(ref=>previous.refs.has(ref))
-        : available)
-    }));
+    // Select everything only on entry. An empty cart is still a completed read.
+    setChoice(previous=>{
+      const refs=new Map<string,Line>();
+      let changed=previous?.changed??false;
+      for(const line of order?.lines??[]){
+        const ref=line.variantReference;
+        if(!ref||line.pickupStore!==store)continue;
+        const prior=previous?.refs.get(ref);
+        const quantity=confirmed?.ref===ref?confirmed.quantity:prior?.quantity;
+        if(!previous||(previous.orderId===order?.orderId&&prior&&prior.sku===line.sku&&
+            line.quantity===quantity&&prior.totalMinorWithTax/prior.quantity===line.totalMinorWithTax/line.quantity)){
+          refs.set(ref,line);
+        }else if(prior||previous.orderId!==order?.orderId){
+          changed=true;
+        }
+      }
+      return {orderId:order?.orderId,refs,changed};
+    });
   }
   const [notice,setNotice]=useState('');
   const [busy,setBusy]=useState(false);
@@ -213,7 +221,7 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
           throw Error(changed);
         current=latest;
       }
-      acceptCart(current);
+      acceptCart(current,{ref:line.variantReference,quantity});
     }catch(e){
       // A conflict warrants a fresh read, never a second write.
       if(e instanceof Error&&'code' in e&&e.code==='CONFLICT'){
@@ -263,7 +271,7 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
         <>{selectable&&<p role="status" className="coffee-selection">
           <span>{selected.length} of {items.length} selected.</span>
           {reviewReady&&selected.length>0&&<strong className="selection-amount">{money(subtotal)}</strong>}
-          <span>Unchecked items stay in your cart.</span>
+          <span>{choice?.changed?'Your cart changed. Select the updated items to include them.':'Unchecked items stay in your cart.'}</span>
         </p>}
         <ul aria-busy={busy||checking}>{items.map((line,i)=>{
           const row=typeof stock==='string'?undefined:stock.get(line.sku);
@@ -272,9 +280,9 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
             {selectable&&ref&&orderId&&<label className="coffee-select">
               <input type="checkbox" aria-label={'Include '+line.name+' in checkout'} disabled={busy}
                 checked={included(line)} onChange={event=>{
-                  const next=new Set(selected.map(item=>item.variantReference??''));
-                  if(event.target.checked)next.add(ref);else next.delete(ref);
-                  setChoice({orderId,refs:next});
+                  const next=new Map(refs);
+                  if(event.target.checked)next.set(ref,line);else next.delete(ref);
+                  setChoice({orderId,refs:next,changed:false});
                 }}/>
             </label>}
             {row?.name===line.name&&/^[a-z0-9-]+\.(avif|png|jpeg|webp|jpg)$/i.test(row.image)&&
@@ -318,7 +326,7 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
             <button type="button" onClick={recheck}>Check again</button></div>:
           <p role="status">Review the affected items in your cart before ordering.</p>}
         {busy&&!checkout&&<p role="status">Updating your cart…</p>}
-        {checkout&&<p role="status">Pickup and payment are not available yet. No order has been placed.</p>}
+        {checkout&&<p className="checkout-status" role="status">Pickup and payment are not available yet. No order has been placed.</p>}
       </>}
       <div className="order-info"><ReceiptText aria-hidden="true"/><div><strong>{region.seller}</strong>
         <a href="/account/orders">Orders &amp; invoices</a></div></div>
