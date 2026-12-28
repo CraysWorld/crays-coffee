@@ -116,6 +116,23 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
   const stock=useContext(Stock);
   const [cart,setCart]=useState<Cart|null>(null);
   const [error,setError]=useState(connected?'':unavailable);
+  // Keep the choice in this checkout only. Never remove unchecked lines from Member.
+  const [choice,setChoice]=useState<{orderId:string;refs:Set<string>}>();
+  function acceptCart(next:Cart){
+    setCart(next);
+    if(!checkout)return;
+    const order=next.nativeOrder;
+    if(!order){setChoice(undefined);return}
+    const available=order.lines.flatMap(line=>
+      line.pickupStore===store&&line.variantReference?[line.variantReference]:[]);
+    // A later read can remove a selection but never opt in another tab's additions.
+    setChoice(previous=>({
+      orderId:order.orderId,
+      refs:new Set(previous?.orderId===order.orderId
+        ? available.filter(ref=>previous.refs.has(ref))
+        : available)
+    }));
+  }
   const [notice,setNotice]=useState('');
   const [busy,setBusy]=useState(false);
   const locked=useRef(false);
@@ -144,7 +161,7 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
       setBusy(true);
       try{
         const data=await readCart(await api());
-        if(active&&!refreshRequested){setCart(data);setError('');setNotice('')}
+        if(active&&!refreshRequested){acceptCart(data);setError('');setNotice('')}
       }catch(e){
         if(active&&!refreshRequested){setCart(null);setError(message(e))}
       }finally{
@@ -164,7 +181,7 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
       window.removeEventListener('focus',load);
       document.removeEventListener('visibilitychange',load);
     };
-  },[connected,store,retry]);
+  },[connected,store,retry,checkout]);
   async function edit(line:Line,quantity:number|null){
     if(busy||locked.current||line.pickupStore!==store||!line.variantReference||!cart?.cartVersion||!cart.receiptId)return;
     locked.current=true;
@@ -196,7 +213,7 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
           throw Error(changed);
         current=latest;
       }
-      setCart(current);
+      acceptCart(current);
     }catch(e){
       // A conflict warrants a fresh read, never a second write.
       if(e instanceof Error&&'code' in e&&e.code==='CONFLICT'){
@@ -204,7 +221,7 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
           const latest=await readCart(await api());
           if(latest.store.slug!==cart.store.slug)throw Error(changed);
           if(checkout)window.dispatchEvent(new Event('coffee:refresh-stock'));
-          setCart(latest);
+          acceptCart(latest);
           setNotice('Your cart or item availability changed. Review the latest quantities below.');
           return;
         }catch{/* Keep the warning if the saved order cannot be verified. */}
@@ -217,8 +234,6 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
   const lines=cart?.nativeOrder?.lines??[];
   const items=lines.filter(line=>line.pickupStore===store);
   const retail=lines.filter(line=>line.pickupStore===retailStore);
-  // Keep the choice in this checkout only. Never remove unchecked lines from Member.
-  const [choice,setChoice]=useState<{orderId:string;refs:Set<string>}>();
   const orderId=cart?.nativeOrder?.orderId;
   const refs=checkout&&orderId===choice?.orderId?choice?.refs:undefined;
   const included=(line:Line)=>!refs||refs.has(line.variantReference??'');
@@ -235,7 +250,7 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
   const checking=checkout&&(busy||stock==='loading'||verified==='checking');
   const unavailableOffer=checkout&&typeof stock==='string';
   const reviewReady=!checkout||(!checking&&!unavailableOffer&&!affected&&verified==='ready');
-  const selectable=checkout&&!!orderId&&(items.length>1||!!refs);
+  const selectable=checkout&&!!orderId&&(items.length>1||selected.length!==items.length);
   const hasItems=!!cart&&!error&&items.length>0;
   const login='/account?returnTo='+(checkout?'%2Fcheckout':'%2Fcart');
   return <section className="coffee-basket" aria-label="Coffee pickup">
