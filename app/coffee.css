@@ -601,3 +601,6 @@ body:has(.menu-lightbox[open]){overflow:hidden}
 .coffee-history button{min-height:44px;background:transparent;color:inherit;text-decoration:underline;border:0;cursor:pointer}
 .pickup-review .review-another{display:block;margin:10px auto 0;padding:0 12px;border-radius:22px;min-height:44px;background:transparent;color:inherit;text-decoration:underline;border:0;cursor:pointer}
 .pickup-review .review-another:focus-visible{outline:3px solid white;outline-offset:3px}
+.coffee-basket .prior-coffee{font-size:16px;line-height:1.45;margin:12px 0}
+.prior-coffee a{color:inherit;font-weight:800;text-underline-offset:3px}
+.coffee-prior-label{display:block;color:#425870;font-size:15px;font-weight:600;margin-top:4px}

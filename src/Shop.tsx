@@ -120,7 +120,7 @@ function Basket({checkout,pickupEnabled,store,connected,signedOut,children}:Cart
   const [cart,setCart]=useState<Cart|null>(null);
   const [error,setError]=useState(connected?'':unavailable);
   // Keep the choice in this checkout only. Never remove unchecked lines from Member.
-  const [choice,setChoice]=useState<{orderId?:string;refs:Map<string,Line>;changed:boolean}>();
+  const [choice,setChoice]=useState<{orderId?:string;refs:Map<string,Line>;changed:boolean;manual?:boolean}>();
   function acceptCart(next:Cart,confirmed?:{ref:string;quantity:number|null}){
     setCart(next);
     if(!checkout)return;
@@ -141,7 +141,7 @@ function Basket({checkout,pickupEnabled,store,connected,signedOut,children}:Cart
           changed=true;
         }
       }
-      return {orderId:order?.orderId,refs,changed};
+      return {orderId:order?.orderId,refs,changed,manual:previous?.manual};
     });
   }
   const [attempt,setSubmission]=useState<'sending'|'pending'|'unknown'>();
@@ -266,7 +266,16 @@ function Basket({checkout,pickupEnabled,store,connected,signedOut,children}:Cart
   const items=lines.filter(line=>line.pickupStore===store);
   const retail=lines.filter(line=>line.pickupStore===retailStore);
   const orderId=cart?.nativeOrder?.orderId;
-  const refs=checkout&&orderId===choice?.orderId?choice?.refs:undefined;
+  const previousRefs=typeof status==='object'&&!status.pending?status.matches:undefined;
+  // After a shared cart edit, default to the remaining items. Never add a
+  // previously unchecked item, or override a customer's explicit choice.
+  const refs=useMemo(()=>{
+    if(!checkout||!choice||orderId!==choice.orderId)return undefined;
+    if(!previousRefs||choice.manual)return choice.refs;
+    const remaining=new Map(choice.refs);
+    for(const ref of previousRefs)remaining.delete(ref);
+    return remaining.size?remaining:choice.refs;
+  },[checkout,choice,orderId,previousRefs]);
   const included=(line:Line)=>!refs||refs.has(line.variantReference??'');
   const selected=items.filter(included);
   const repeated=typeof status==='object'&&!status.pending&&choice!==acknowledged&&
@@ -301,6 +310,7 @@ function Basket({checkout,pickupEnabled,store,connected,signedOut,children}:Cart
           {reviewReady&&selected.length>0&&<strong className="selection-amount">{money(subtotal)}</strong>}
           <span>{choice?.changed?'Your cart changed. Select the updated items to include them.':'Unchecked items stay in your cart.'}</span>
         </p>}
+        {previousRefs&&!repeated&&<p className="prior-coffee">Previously saved items are marked below. <a href="/account/orders">Check saved orders</a></p>}
         <ul aria-busy={busy||checking}>{items.map((line,i)=>{
           const row=typeof stock==='string'?undefined:stock.get(line.sku);
           const ref=line.variantReference;
@@ -310,12 +320,14 @@ function Basket({checkout,pickupEnabled,store,connected,signedOut,children}:Cart
                 checked={included(line)} onChange={event=>{
                   const next=new Map(refs);
                   if(event.target.checked)next.set(ref,line);else next.delete(ref);
-                  setChoice({orderId,refs:next,changed:false});
+                  setChoice({orderId,refs:next,changed:false,manual:true});
                 }}/>
             </label>}
             {row?.name===line.name&&/^[a-z0-9-]+\.(avif|png|jpeg|webp|jpg)$/i.test(row.image)&&
               <img src={'/__crays-coffee/products/'+row.image} alt="" width="92" height="92"/>}
-            <div className="line-name"><strong>{saved&&<>{line.quantity} × </>}{line.name}</strong>{!saved&&<p>Quantity {line.quantity}</p>}</div>
+            <div className="line-name"><strong>{saved&&<>{line.quantity} × </>}{line.name}</strong>{!saved&&<p>Quantity {line.quantity}</p>}
+              {ref&&previousRefs?.includes(ref)&&<small className="coffee-prior-label">Previously saved</small>}
+            </div>
             {saved?<strong className={saved.includes(ref??'')?'coffee-saved':'coffee-later'}>
               {saved.includes(ref??'')?'In saved order':'In cart'}
             </strong>:<><div className="coffee-quantity">
