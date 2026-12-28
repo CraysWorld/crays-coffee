@@ -521,8 +521,6 @@ function Basket({checkout,product,pickupEnabled,store,connected,signedOut,childr
     <aside className="order-summary">
       <h3>Order summary</h3>
       {!submission&&!saved&&(hasItems||place)&&<PlaceChoice disabled={!!busy}/>}
-      <div className="order-info"><MapPin aria-hidden="true"/><div><strong>{region.title}, Malaysia</strong>
-        <a href="/preorder">Pickup locations</a></div></div>
       {submission?<div role="status">
         {submission==='checking'?'Checking your order status…':
          submission==='pending'?<>
@@ -556,8 +554,6 @@ function Basket({checkout,product,pickupEnabled,store,connected,signedOut,childr
         {busy&&!checkout&&<p role="status">Updating your cart…</p>}
         {checkout&&<p className="checkout-status" role="status">Pickup and payment are not available yet. No order has been placed.</p>}
       </>}
-      <div className="order-info"><ReceiptText aria-hidden="true"/><div><strong>{region.seller}</strong>
-        <a href="/account/orders">Orders &amp; invoices</a></div></div>
       {checkout&&!submission&&failed&&<p className="checkout-status" role="status">Payment is unavailable until we can verify your cart.</p>}
       {!signedOut&&(
         failed&&pendingEdit?<button type="button" className="order-primary" disabled={busy||!!submission} onClick={resumeEdit}>
@@ -570,6 +566,10 @@ function Basket({checkout,product,pickupEnabled,store,connected,signedOut,childr
         hasItems&&!checkout&&!busy?<a className="order-primary" href={pickupPath('/checkout',place)}>Review checkout <ArrowRight/></a>:
         !checkout&&needsItems?<a className="order-primary" href={pickupPath('/menu',place)}>View menu <ArrowRight/></a>:null)}
       {checkout&&<a className="order-back" href={pickupPath('/cart',place)}>Back to cart</a>}
+      <div className="order-info"><MapPin aria-hidden="true"/><div><strong>{region.title}, Malaysia</strong>
+        <a href="/preorder">Pickup locations</a></div></div>
+      <div className="order-info"><ReceiptText aria-hidden="true"/><div><strong>{region.seller}</strong>
+        <a href="/account/orders">Orders &amp; invoices</a></div></div>
     </aside>
     {signedOut&&children}
   </section>;
