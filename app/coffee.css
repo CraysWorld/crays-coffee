@@ -550,3 +550,11 @@ body:has(.menu-lightbox[open]){overflow:hidden}
 .coffee-select input{width:21px;height:21px;accent-color:#00234a;cursor:pointer;scroll-margin-block:100px}
 .coffee-select input:focus-visible{outline:3px solid #005bb8;outline-offset:4px}
 .coffee-later{font-size:15px;color:#425870}
+.selection-amount{display:none}
+@media(max-width:900px){
+  .coffee-selection{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px}
+  .coffee-selection span:first-child{font-weight:800}
+  .coffee-selection span:last-child{width:100%;font-size:15px}
+  .selection-amount{display:inline;margin-left:auto;white-space:nowrap;font-size:20px;font-variant-numeric:tabular-nums}
+}
+.coffee-basket h2[tabindex]{scroll-margin-top:16px}

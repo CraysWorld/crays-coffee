@@ -121,7 +121,13 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
   const locked=useRef(false);
   const returnedDuringEdit=useRef(false);
   const [retry,setRetry]=useState(0);
-  function recheck(){window.dispatchEvent(new Event('coffee:refresh-stock'));setRetry(n=>n+1)}
+  const orderHeading=useRef<HTMLHeadingElement>(null);
+  function recheck(){
+    orderHeading.current?.focus({preventScroll:true});
+    orderHeading.current?.scrollIntoView({block:'start',behavior:'instant'});
+    window.dispatchEvent(new Event('coffee:refresh-stock'));
+    setRetry(n=>n+1);
+  }
   useEffect(()=>{
     if(!connected)return;
     let active=true;
@@ -234,12 +240,16 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
   const login='/account?returnTo='+(checkout?'%2Fcheckout':'%2Fcart');
   return <section className="coffee-basket" aria-label="Coffee pickup">
     <div>
-      <h2>Your order<span>.</span></h2>
+      <h2 ref={orderHeading} tabIndex={-1}>Your order<span>.</span></h2>
       {notice&&!error&&<p role="status">{notice}</p>}
       {signedOut?<p>Sign in to see your shared CRAYS cart.</p>:
         error?<p role="status">{error}</p>:!cart?<p role="status">Checking your cart…</p>:
         !items.length?<p role="status">{lines.length?'No items for CRAYS Coffee pickup.':'Your Coffee cart is empty.'}</p>:
-        <>{selectable&&<p role="status">{selected.length} of {items.length} selected. Unchecked items stay in your cart.</p>}
+        <>{selectable&&<p role="status" className="coffee-selection">
+          <span>{selected.length} of {items.length} selected.</span>
+          {reviewReady&&selected.length>0&&<strong className="selection-amount">{money(subtotal)}</strong>}
+          <span>Unchecked items stay in your cart.</span>
+        </p>}
         <ul aria-busy={busy||checking}>{items.map((line,i)=>{
           const row=typeof stock==='string'?undefined:stock.get(line.sku);
           const ref=line.variantReference;
