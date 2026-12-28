@@ -599,3 +599,5 @@ body:has(.menu-lightbox[open]){overflow:hidden}
 .coffee-history li>div{display:grid;gap:6px;min-width:0;overflow-wrap:anywhere}
 .coffee-history li>div:last-child{flex-shrink:0;text-align:right;font-variant-numeric:tabular-nums}
 .coffee-history button{min-height:44px;background:transparent;color:inherit;text-decoration:underline;border:0;cursor:pointer}
+.pickup-review .review-another{display:block;margin:10px auto 0;padding:0 12px;border-radius:22px;min-height:44px;background:transparent;color:inherit;text-decoration:underline;border:0;cursor:pointer}
+.pickup-review .review-another:focus-visible{outline:3px solid white;outline-offset:3px}

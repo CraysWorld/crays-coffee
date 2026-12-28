@@ -147,7 +147,8 @@ function Basket({checkout,pickupEnabled,store,connected,signedOut,children}:Cart
   const [attempt,setSubmission]=useState<'sending'|'pending'|'unknown'>();
   const status=usePickupStatus(checkout&&pickupEnabled&&cart?.nativeOrder?.lines.some(l=>l.pickupStore===store)
     &&attempt!=='sending'?cart:null,!!attempt);
-  const submission=status??(attempt==='sending'?attempt:attempt?'unknown':undefined);
+  const [acknowledged,setAcknowledged]=useState<typeof choice>();
+  const submission=(typeof status==='string'?status:undefined)??(attempt==='sending'?attempt:attempt?'unknown':undefined);
   const [notice,setNotice]=useState('');
   const [busy,setBusy]=useState(false);
   const locked=useRef(false);
@@ -253,6 +254,8 @@ function Basket({checkout,pickupEnabled,store,connected,signedOut,children}:Cart
   const refs=checkout&&orderId===choice?.orderId?choice?.refs:undefined;
   const included=(line:Line)=>!refs||refs.has(line.variantReference??'');
   const selected=items.filter(included);
+  const repeated=typeof status==='object'&&choice!==acknowledged&&
+    selected.some(line=>status.includes(line.variantReference??''));
   const subtotal=selected.reduce((sum,line)=>sum+line.totalMinorWithTax,0);
   const issues=checkout?items.map(line=>reviewIssue(line,stock)):[];
   const affected=issues.some((issue,i)=>issue&&included(items[i]));
@@ -261,7 +264,7 @@ function Basket({checkout,pickupEnabled,store,connected,signedOut,children}:Cart
     const lines=cart.nativeOrder.lines.filter(line=>refs.has(line.variantReference??''));
     return {...cart,nativeOrder:{...cart.nativeOrder,lines}};
   },[cart,refs]);
-  const verified=useCoffeeReview(checkout&&!submission&&!busy&&!error&&selected.length&&typeof stock!=='string'&&!affected?reviewCart:null,store);
+  const verified=useCoffeeReview(checkout&&!repeated&&!submission&&!busy&&!error&&selected.length&&typeof stock!=='string'&&!affected?reviewCart:null,store);
   const checking=checkout&&(busy||stock==='loading'||verified==='checking');
   const unavailableOffer=checkout&&typeof stock==='string';
   const reviewReady=!checkout||(!checking&&!unavailableOffer&&!affected&&verified==='ready');
@@ -334,6 +337,11 @@ function Basket({checkout,pickupEnabled,store,connected,signedOut,children}:Cart
            <p>We couldn’t verify your order status. Check your orders before trying again.</p>
            <button className="order-primary" type="button" disabled={busy} onClick={recheck}>Check order status</button>
          </>:'Saving your selection…'}
+      </div>:repeated&&hasItems?<div className="pickup-review">
+        <p role="status">You already saved a test order with items in this selection. No payment or pickup has been confirmed.</p>
+        <a className="order-primary" href="/account/orders">Check saved orders</a>
+        <button type="button" className="review-another" disabled={busy}
+          onClick={()=>setAcknowledged(choice)}>Review a new order</button>
       </div>:reviewPickup&&cart?.receiptId&&cart.cartVersion&&cart.nativeOrder?
         <PickupReview key={JSON.stringify([cart.receiptId,cart.cartVersion,store,selected.map(l=>[l.variantReference,l.quantity,l.totalMinorWithTax])])}
           store={store} money={money} onCommit={()=>setSubmission('sending')} onOutcome={setSubmission}

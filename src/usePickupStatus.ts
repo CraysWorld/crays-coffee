@@ -1,7 +1,7 @@
 import {useEffect,useState} from 'react';
 
 type Cart={receiptId?:string|null;cartVersion?:number};
-type Result='clear'|'pending'|'unknown';
+type Result='clear'|'pending'|'unknown'|readonly string[];
 const hash='sha256:3f9ad60e770a6df2bd84c8027f480eac95ee640f5ccc6c2bc6268a339668348c';
 
 async function readStatus(cart:Cart,signal:AbortSignal):Promise<Result>{
@@ -16,7 +16,9 @@ async function readStatus(cart:Cart,signal:AbortSignal):Promise<Result>{
   const envelope=await response.json();
   const data=envelope.data?.clubMemberOwnCommerce;
   if(envelope.errors?.length||data?.schema!=='crays.member.coffee-pickup-status.v1')return 'unknown';
-  const {state}=JSON.parse(data.payloadJson);
+  const {state,matches}=JSON.parse(data.payloadJson);
+  if(state==='PREVIOUS_SELECTION'&&Array.isArray(matches)&&matches.length>0&&matches.length<=33&&
+    matches.every(ref=>typeof ref==='string'&&/^[1-9][0-9]{0,15}$/.test(ref)))return matches;
   return state==='PERSISTED_PENDING_PROVIDER'?'pending':state==='NO_RECEIPT'?'clear':'unknown';
 }
 
@@ -36,5 +38,6 @@ export function usePickupStatus(cart:Cart|null,submitted:boolean){
   if(!cart)return undefined;
   if(last?.cart!==cart||last.submitted!==submitted)return 'checking';
   if(last.result==='clear')return submitted?'unknown':undefined;
+  if(typeof last.result!=='string'&&submitted)return 'unknown';
   return last.result;
 }
