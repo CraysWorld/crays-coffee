@@ -200,6 +200,11 @@ body.preorder-page .region-directory .eyebrow{margin:0}
   background:radial-gradient(ellipse 55% 78% at 92% 91%,#092349,transparent),linear-gradient(#060c16,#020508);
   border-block:0;box-shadow:none;
 }
+#top .culture-copy p{margin-bottom:0}
+@media(max-width:1023px){
+  body:has(#top + footer){padding-bottom:0}
+  #top + footer.crays-fund-footer{padding-block:24px calc(124px + env(safe-area-inset-bottom));gap:20px}
+}
 #top .culture-copy::before{color:#ff7094}
 #top #coffee-title::first-line{color:#ff3969}
 #top .coffee-section{margin-top:0;padding-bottom:clamp(56px,6vw,112px)}
