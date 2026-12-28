@@ -562,3 +562,25 @@ body:has(.menu-lightbox[open]){overflow:hidden}
 
 .basket-login .order-primary{max-width:22rem}
 .basket-login .order-primary:focus-visible{outline:3px solid #00234a;outline-offset:4px}
+
+/* Keep guest account links before recommendations in reading and tab order. */
+.basket-guest .order-summary .order-info a{min-height:44px;display:inline-flex;align-items:center}
+@media(min-width:901px){
+  .basket-guest{row-gap:0;grid-template-rows:auto 1fr}
+  .basket-guest .order-summary{grid-column:2;grid-row:1 / 3}
+}
+@media(max-width:900px){
+  .basket-guest{align-content:start}
+  .basket-guest .order-info{padding:10px 0 4px;gap:12px}
+  .basket-guest .order-info svg{width:20px;height:20px;margin-top:2px}
+  .basket-guest .order-info strong{font-size:16px}
+  .basket-guest .basket-discover{margin-top:0;border:0;padding-top:8px}
+  .basket-guest .order-summary .order-back{margin-top:0;min-height:44px;align-self:flex-start;display:inline-flex;align-items:center}
+}
+@media(max-width:580px) and (max-height:700px){
+  .basket-guest .order-summary{padding:12px 16px}
+  .basket-guest .order-info{padding:6px 0 0}
+  .basket-guest .order-info strong{font-size:15px}
+  .basket-guest .order-summary h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .basket-guest .order-info:first-of-type{border:0}
+}

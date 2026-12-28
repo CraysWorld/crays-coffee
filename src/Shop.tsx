@@ -261,7 +261,7 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
   const selectable=checkout&&!!orderId&&(items.length>1||selected.length!==items.length);
   const hasItems=!!cart&&!error&&items.length>0;
   const login='/account?returnTo='+(checkout?'%2Fcheckout':'%2Fcart');
-  return <section className="coffee-basket" aria-label="Coffee pickup">
+  return <section className={signedOut?'coffee-basket basket-guest':'coffee-basket'} aria-label="Coffee pickup">
     <div>
       <h2 ref={orderHeading} tabIndex={-1}>Your order<span>.</span></h2>
       {notice&&!error&&<p role="status">{notice}</p>}
@@ -308,7 +308,7 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
       </section>}
       {lines.length>items.length+(checkout?0:retail.length)&&<p>Other items in your CRAYS cart are unchanged.</p>}
       {hasItems?<a className="basket-more" href="/menu">Add more items</a>:
-        (error||cart)&&children}
+        !signedOut&&(error||cart)&&children}
     </div>
     <aside className="order-summary">
       <h3>Order summary</h3>
@@ -336,5 +336,6 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
         !hasItems&&(error||cart)?<a className="order-primary" href="/menu">View menu <ArrowRight/></a>:null)}
       {checkout&&<a className="order-back" href="/cart">Back to cart</a>}
     </aside>
+    {signedOut&&children}
   </section>;
 }
