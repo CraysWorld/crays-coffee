@@ -567,7 +567,7 @@ function Basket({checkout,product,pickupEnabled,store,connected,signedOut,childr
         !checkout&&needsItems?<a className="order-primary" href={pickupPath('/menu',place)}>View menu <ArrowRight/></a>:null)}
       {checkout&&<a className="order-back" href={pickupPath('/cart',place)}>Back to cart</a>}
       <div className="order-info"><MapPin aria-hidden="true"/><div><strong>{region.title}, Malaysia</strong>
-        <a href="/preorder">Pickup locations</a></div></div>
+        <a href={pickupPath('/preorder',place)}>Pickup locations</a></div></div>
       <div className="order-info"><ReceiptText aria-hidden="true"/><div><strong>{region.seller}</strong>
         <a href="/account/orders">Orders &amp; invoices</a></div></div>
     </aside>

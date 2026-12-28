@@ -647,6 +647,7 @@ body:has(.product-sheet[open]){overflow:hidden}
 .coffee-menu-page .coffee-scroll{height:calc(100dvh - 84px - env(safe-area-inset-bottom));overflow:auto;scroll-padding-bottom:16px;scrollbar-gutter:stable}
 .coffee-menu-page:has(dialog[open]) .coffee-scroll{overflow:hidden}
 .place-info a.choose-pickup{background:#ffdf34;color:#00234a;justify-content:center;text-align:center;border:0;border-radius:26px;padding:10px 12px;margin-bottom:12px}
+.place-info a.choose-pickup[aria-current="location"]{background:white;color:#00234a;box-shadow:0 0 0 2px #ffdf34}
 .place-info a.choose-pickup:hover{background:#ffec84;color:#00234a}
 .place-info .choose-pickup+a{margin-top:0}
 .place-choice,.product-options .coffee-quantity{display:flex;align-items:center;gap:12px;font-size:17px;font-weight:800;line-height:1.35}

@@ -49,7 +49,7 @@ export function Navigation({signedIn,product}:{signedIn:boolean;product?:string}
       <div id="coffee-pages" hidden={!open}>
         <div>
           {path!=="/"&&<a href="/">Home</a>}
-          <a href={pickupPath(shop.menu,place)}>Menu</a><a href="/preorder">Locations</a>
+          <a href={pickupPath(shop.menu,place)}>Menu</a><a href={pickupPath('/preorder',place)}>Locations</a>
           <a href={account}>My account</a><a href={pickupPath(shop.cart,place)}>Cart</a>
           <a href={shop.orders}>Orders</a>
         </div>
@@ -78,7 +78,7 @@ export function Navigation({signedIn,product}:{signedIn:boolean;product?:string}
       </a>
       <a href={pickupPath(shop.cart,place)} aria-label="Coffee cart"><ShoppingBag size={20}/></a>
       {path==="/"&&<a className="desktop-order" href={pickupPath(shop.menu,place)}>Order Now</a>}
-      {path==="/preorder"?<a href={pickupPath(shop.menu,place)}>View menu</a>:<a href="/preorder">Pickup</a>}
+      {path==="/preorder"?<a href={pickupPath(shop.menu,place)}>View menu</a>:<a href={pickupPath('/preorder',place)}>Pickup</a>}
     </nav>;
 }
 

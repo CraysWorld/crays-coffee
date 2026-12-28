@@ -4,6 +4,7 @@ import {cache, Suspense} from 'react';
 import {loadCoffeePublicStoreDirectory, type CoffeePublicStore} from './runtime/coffee-public-commerce';
 import region from './runtime/region.json';
 import {Photo} from './MenuBrowse';
+import {ChooseLocation} from './PickupChoice';
 import {PlaceFilters} from './PlaceFilters';
 import {ArrowUpRight} from 'lucide-react';
 import {shop} from './member';
@@ -66,8 +67,7 @@ export function Locations({photos=false}:{photos?:boolean}={}){
           {media&&<Photo place name={place==='Beach Club'?media[2]:place} src={'/__crays-coffee/places/'+media[0]} eager={i<5}/>}
           <div className="place-info">
             <h2>{place}</h2><address>{address}</address>
-            <a className="choose-pickup" href={'/menu?pickup='+place.toLowerCase().replaceAll(' ','-')}
-               aria-label={'Choose '+place+' for pickup'}>Choose this location</a>
+            <ChooseLocation name={place}/>
             <a href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(query)}
                aria-label={'View '+(media?.[2]??place)+' on map'} rel="noreferrer" target="_blank">
               View map <ArrowUpRight size={18} aria-hidden="true"/>

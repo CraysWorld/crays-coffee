@@ -2,7 +2,7 @@ import 'server-only';
 import {coffeeCommerceEnabled} from './coffee-auth';
 import type {CoffeePublicCommerceModel} from './runtime/coffee-public-commerce';
 import {MemberStock,ProductDetails} from './MemberStock';
-import {BrowseChoice,PlaceChoice} from './PickupChoice';
+import {BrowseChoice,PlaceChoice,PickupLink} from './PickupChoice';
 import {AddCoffee} from './Shop';
 import publication from './runtime/coffee-menu.json';
 import region from './runtime/region.json';
@@ -52,7 +52,7 @@ export function browseMenu(configured:boolean){
     {categories.map((category,index)=><section key={category}>
       <div className="category-heading"><h2 id={'category-'+index} tabIndex={-1}>{category}</h2>
         {index===0&&<div className="browse-state"><p>Online ordering is unavailable. You can still browse the menu.</p>
-          {configured?<a href="/menu">Refresh menu</a>:<a href="/preorder">Pickup locations</a>}</div>}
+          {configured?<PickupLink href="/menu">Refresh menu</PickupLink>:<PickupLink href="/preorder">Pickup locations</PickupLink>}</div>}
       </div>
       <div className="items">{publication.products.filter(row=>row.category===category).map((row,i)=>
         <article key={row.sku.slice('CRAYS-COFFEE-'.length)} id={'product-'+row.sku.slice('CRAYS-COFFEE-'.length)} tabIndex={-1}>

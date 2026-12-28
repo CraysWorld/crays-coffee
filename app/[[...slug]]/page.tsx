@@ -8,7 +8,7 @@ import {renderCoffeeNode} from "../../src/CoffeePageTree";
 import {Menu, Locations} from "../../src/Storefront";
 import {Navigation} from "../../src/Navigation";
 import {CoffeeOrders} from '../../src/CoffeeOrders';
-import {PickupChoice} from '../../src/PickupChoice';
+import {PickupChoice,PickupLink} from '../../src/PickupChoice';
 import {CoffeeCart} from "../../src/Shop";
 import region from "../../src/runtime/region.json";
 import publication from '../../src/runtime/coffee-menu.json';
@@ -64,7 +64,7 @@ export default async function Page({params,searchParams}:Props){
           <div className="menu-kicker"><a href="/"><ArrowLeft size={17} aria-hidden="true"/> Home</a>Be Long Here</div>
           <h1>{pickup?<><span>Pickup</span> Locations</>:<><span>Coffee</span> {basket?(route==='/cart'?'Cart':'Checkout'):'Menu'}</>}</h1>
           {pickup?<div className="pickup-city"><MapPin aria-hidden="true" size={17}/>{region.title}, Malaysia</div>:
-            <a href="/preorder"><MapPin aria-hidden="true" size={17}/>{region.title}, Malaysia</a>}
+            <PickupLink href="/preorder"><MapPin aria-hidden="true" size={17}/>{region.title}, Malaysia</PickupLink>}
         </div>
       </header>
       {basket?<CoffeeCart key={item??"cart"} product={item} checkout={route==='/checkout'} store={region.slug}
@@ -74,10 +74,10 @@ export default async function Page({params,searchParams}:Props){
           <h3>From the menu</h3>
           <div>{['Cherry Matcha Cloud','Cappuccino','Cold Brew'].map(name=>{
             const item=publication.products.find(row=>row.name===name);
-            return item&&<a key={name} href={'/menu#product-'+item.sku.slice('CRAYS-COFFEE-'.length)}>
+            return item&&<PickupLink key={name} href={'/menu#product-'+item.sku.slice('CRAYS-COFFEE-'.length)}>
               <img src={'/__crays-coffee/products/'+item.image} alt="" width="280" height="280"/>
               {name}
-            </a>;
+            </PickupLink>;
           })}</div>
         </section>
       </CoffeeCart>:pickup?<Locations photos/>:<Menu pickupEnabled={canReviewPickup} slug={slug?.[1]}/>}

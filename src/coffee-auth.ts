@@ -24,7 +24,7 @@ export async function coffeeOrigin(headers:Pick<Headers,'get'>){
 
 // Callback and login share exactly the same finite set of public destinations.
 const shopping=[
-  '/menu','/cart','/checkout',
+  '/menu','/cart','/checkout','/preorder',
   ...menu.products.flatMap(item=>{
     const slug=item.sku.slice('CRAYS-COFFEE-'.length);
     return ['/checkout?item='+slug,'/menu#product-'+slug];
@@ -33,6 +33,7 @@ const shopping=[
 const destinations=new Set([
   '/','/preorder','/account/orders',...shopping,
   ...region.locations.flatMap(place=>[
+    ...region.locations.map(location=>pickupPath('/preorder#'+location.toLowerCase().replaceAll(' ','-'),place)),
     '/preorder#'+place.toLowerCase().replaceAll(' ','-'),
     ...shopping.map(path=>pickupPath(path,place))
   ])

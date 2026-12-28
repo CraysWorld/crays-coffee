@@ -1,16 +1,38 @@
 'use client';
 import {createContext,useContext,useState,type ReactNode} from 'react';
 import {MapPin,Minus,Plus} from 'lucide-react';
+import {pickupPath} from './pickupPath';
 import region from './runtime/region.json';
 import addresses from './runtime/location-addresses.json';
 import {ProductPanel,useProductPanel} from './ProductCard';
 
 const Choice=createContext({place:'',choose:(_place:string)=>{}});
 export function PickupChoice({initial,children}:{initial?:string;children:ReactNode}){
-  const [place,choose]=useState(region.locations.find(p=>p.toLowerCase().replaceAll(' ','-')===initial)??'');
+  const [place,setPlace]=useState(region.locations.find(p=>p.toLowerCase().replaceAll(' ','-')===initial)??'');
+  function choose(next:string){
+    if(next&&!region.locations.includes(next))return;
+    const url=new URL(window.location.href);
+    url.searchParams.delete('pickup');
+    if(next)url.searchParams.set('pickup',next.toLowerCase().replaceAll(' ','-'));
+    // Change the current entry without adding a Back step for each selection.
+    window.history.replaceState(null,'',url.href);
+    setPlace(next);
+  }
   return <Choice.Provider value={{place,choose}}>{children}</Choice.Provider>;
 }
 export function usePickupChoice(){return useContext(Choice)}
+export function PickupLink({href,children}:{href:string;children:ReactNode}){
+  const {place}=usePickupChoice();
+  return <a href={pickupPath(href,place)}>{children}</a>;
+}
+export function ChooseLocation({name}:{name:string}){
+  const selected=usePickupChoice().place===name;
+  return <a className="choose-pickup" href={pickupPath('/menu',name)}
+    aria-current={selected?'location':undefined}
+    aria-label={selected?name+' selected, view menu':'Choose '+name+' for pickup'}>
+    {selected?'Selected · View menu':'Choose this location'}
+  </a>;
+}
 export function PlaceChoice({disabled=false}:{disabled?:boolean}){
   const {place,choose}=usePickupChoice();
   return <label className="place-choice">
