@@ -1,3 +1,4 @@
+import {withCatalogRuntime} from '../../../src/catalog-runtime';
 import type {NextRequest} from 'next/server';
 import {coffeeCommerceEnabled,coffeeOrigin,coffeePickupHost} from '../../../src/coffee-auth';
 import {getExactOidcServerSessionRead} from '../../../src/runtime/shared-auth';
@@ -25,7 +26,7 @@ export async function POST(request:NextRequest){
       method:'POST',headers:request.headers,signal:request.signal,body:request.body,duplex:'half'
     } as RequestInit);
     const graph=await import('../../../src/runtime/shared-graph');
-    const run=()=>graph.coffeeGraph(input,origin,()=>getExactOidcServerSessionRead(request));
+    const run=()=>withCatalogRuntime(()=>graph.coffeeGraph(input,origin,()=>getExactOidcServerSessionRead(request)));
     const host=coffeePickupHost(origin);
     const bind=Reflect.get(graph,'withCoffeePickupHost');
     const response:Response=host&&typeof bind==='function'?await bind(host,run):await run();

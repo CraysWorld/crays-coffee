@@ -1,4 +1,5 @@
 import 'server-only';
+import {withCatalogRuntime} from './catalog-runtime';
 import {cache, Suspense} from 'react';
 import {loadCoffeePublicStoreDirectory, type CoffeePublicStore} from './runtime/coffee-public-commerce';
 import region from './runtime/region.json';
@@ -8,7 +9,7 @@ import {ArrowUpRight} from 'lucide-react';
 import {shop} from './member';
 import addresses from './runtime/location-addresses.json';
 
-const directory=cache(loadCoffeePublicStoreDirectory);
+const directory=cache(()=>withCatalogRuntime(loadCoffeePublicStoreDirectory));
 const countryName=new Intl.DisplayNames(['en'],{type:'region'}).of(region.country);
 
 function regionalStore(stores:CoffeePublicStore[]){

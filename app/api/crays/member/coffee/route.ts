@@ -1,3 +1,4 @@
+import {withCatalogRuntime} from '../../../../../src/catalog-runtime';
 import type {NextRequest} from 'next/server';
 import {coffeeCommerceEnabled,coffeeOrigin} from '../../../../../src/coffee-auth';
 import {getExactOidcServerSessionRead} from '../../../../../src/runtime/shared-auth';
@@ -11,6 +12,6 @@ export const dynamic='force-dynamic';
 export async function GET(request:NextRequest){
   return coffeeStock(request,async()=>{
     if(!coffeeCommerceEnabled()||!await coffeeOrigin(request.headers))return null;
-    return getExactOidcServerSessionRead(request);
+    return withCatalogRuntime(()=>getExactOidcServerSessionRead(request));
   });
 }

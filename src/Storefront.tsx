@@ -1,11 +1,12 @@
 import 'server-only';
+import {withCatalogRuntime} from './catalog-runtime';
 import {cache} from 'react';
 import {loadCoffeePublicCommerce} from './runtime/coffee-public-commerce';
 import {shop} from './member';
 import {browseMenu,publishedMenu} from './PublishedMenu';
 import region from './runtime/region.json';
 
-const menu=cache(loadCoffeePublicCommerce);
+const menu=cache((slug:string)=>withCatalogRuntime(()=>loadCoffeePublicCommerce(slug)));
 
 export {Locations} from './StoreDirectory';
 
