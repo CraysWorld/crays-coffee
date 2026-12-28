@@ -8,7 +8,7 @@ type ReviewCart={
 };
 const hash='sha256:3f9ad60e770a6df2bd84c8027f480eac95ee640f5ccc6c2bc6268a339668348c';
 
-async function review(cart:ReviewCart,store:string,signal:AbortSignal){
+export async function review(cart:ReviewCart,store:string,signal:AbortSignal){
   const {nativeOrder:order,receiptId,cartVersion}=cart;
   if(!order?.orderId||!receiptId||!cartVersion||order.currency!=='USD')throw Error();
   const lines=order.lines.filter(item=>item.pickupStore===store);

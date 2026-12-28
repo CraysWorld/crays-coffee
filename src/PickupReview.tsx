@@ -12,11 +12,11 @@ const localTime=new Intl.DateTimeFormat('en-MY',{timeZone:'Asia/Kuala_Lumpur',
 export function PickupReview({selection,store,money,onCommit,onOutcome}:Props){
   const [state,setState]=useState<'ready'|'checking'|'failed'|'expired'|'sending'|Quote>('ready');
   const controller=useRef<AbortController|null>(null);
-  const title=useRef<HTMLParagraphElement>(null);
+
   useEffect(()=>()=>controller.current?.abort(),[]);
   useEffect(()=>{
     if(typeof state==='string')return;
-    title.current?.focus();
+
     const timer=setTimeout(()=>setState('expired'),Math.max(0,state.validUntilMs-Date.now()));
     return ()=>clearTimeout(timer);
   },[state]);
@@ -58,7 +58,13 @@ export function PickupReview({selection,store,money,onCommit,onOutcome}:Props){
       </button>
     </div>;
   }
-  const {pickup,subtotal,discountMinor,totalMinor}=state;
+  return <PickupQuote quote={state} money={money} confirm={()=>void confirm(state)}/>;
+}
+
+export function PickupQuote({quote,money,confirm}:{quote:Quote;money:Props['money'];confirm:()=>void}){
+  const title=useRef<HTMLParagraphElement>(null);
+  useEffect(()=>{title.current?.focus()},[quote]);
+  const {pickup,subtotal,discountMinor,totalMinor}=quote;
   return <div className="pickup-review">
     <div className="order-info"><MapPin aria-hidden="true"/><div>
       <p tabIndex={-1} ref={title}><strong>{pickup.name}</strong></p>
@@ -71,6 +77,6 @@ export function PickupReview({selection,store,money,onCommit,onOutcome}:Props){
       <div><dt>Total</dt><dd>{money(totalMinor)}</dd></div>
     </dl>
     <p>Test order only. No payment or pickup will be made.</p>
-    <button className="order-primary" type="button" onClick={()=>void confirm(state)}>Confirm test order</button>
+    <button className="order-primary" type="button" onClick={confirm}>Confirm test order</button>
   </div>;
 }

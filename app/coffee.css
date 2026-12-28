@@ -637,3 +637,33 @@ body:has(.product-sheet[open]){overflow:hidden}
 .coffee-actions button{line-height:1.15;padding-inline:12px}
 .coffee-actions .coffee-cart-add{background:transparent;color:#00234a;border:1px solid #00234a66}
 .coffee-actions .coffee-cart-add:enabled:hover{background:#00234a;color:white}
+.product-options .pickup-review{background:#00234a;color:#fff;border-radius:20px;padding:18px;overflow-wrap:anywhere}
+.product-options .pickup-review .order-info{display:flex;align-items:flex-start;gap:10px}
+.product-options .pickup-review svg{flex:none;color:#ffdf34;margin-top:12px}
+.product-options .pickup-review .order-primary{width:100%;min-height:48px;padding:12px;border:0;border-radius:28px;background:#ffdf34;color:#00234a;font-weight:900}
+.product-options .pickup-review .order-primary:hover{background:#ffed88}
+
+/* The floating controls have their own space, outside the scrolling catalogue. */
+.coffee-menu-page .coffee-scroll{height:calc(100dvh - 84px - env(safe-area-inset-bottom));overflow:auto;scroll-padding-bottom:16px;scrollbar-gutter:stable}
+.coffee-menu-page:has(dialog[open]) .coffee-scroll{overflow:hidden}
+.place-info a.choose-pickup{background:#ffdf34;color:#00234a;justify-content:center;text-align:center;border:0;border-radius:26px;padding:10px 12px;margin-bottom:12px}
+.place-info a.choose-pickup:hover{background:#ffec84;color:#00234a}
+.place-info .choose-pickup+a{margin-top:0}
+.place-choice,.product-options .coffee-quantity{display:flex;align-items:center;gap:12px;font-size:17px;font-weight:800;line-height:1.35}
+.place-choice{flex-wrap:wrap}
+.place-choice span,.product-options .coffee-quantity>div{display:flex;align-items:center;gap:10px}
+.place-choice select{appearance:auto;min-width:0;max-width:100%;padding:0 12px;min-height:46px;color:#00234a;background:white;border:1px solid #93a3b3;border-radius:12px;font:700 16px Lato,sans-serif;cursor:pointer}
+.place-choice small{font-weight:500;max-width:60ch;color:#394f65;font-size:15px}
+.published-menu>.place-choice{margin:20px 0 0}
+.product-options .place-choice{display:grid;gap:8px;margin:18px 0}
+.product-options .coffee-quantity{justify-content:space-between;margin:16px 0}
+.product-options .coffee-quantity>div{border:1px solid #9faebe;background:white;border-radius:28px;gap:2px}
+.product-options .coffee-quantity button{border:0;background:transparent;color:#00234a;cursor:pointer}
+.product-options .coffee-quantity button:enabled:hover{background:#00234a;color:white}
+.product-options .coffee-quantity button:disabled{opacity:.35;cursor:default}
+.product-options output{text-align:center;min-width:36px;font-variant-numeric:tabular-nums}
+.product-options .pickup-note{padding:16px 18px;border-radius:16px;background:#00234a;color:white;line-height:1.4;overflow-wrap:anywhere}
+.coffee-catalog .product-options .pickup-note p{color:#e1eaf2;margin:6px 0 0}
+.product-sheet .product-layout{max-height:92dvh;overflow:auto;overscroll-behavior:contain}
+.product-sheet .product-close{z-index:5}
+@media(max-width:640px){.published-menu>.place-choice{display:grid;gap:6px}.product-options .coffee-quantity{gap:4px}}

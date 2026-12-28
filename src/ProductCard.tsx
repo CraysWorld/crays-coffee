@@ -4,6 +4,7 @@ import {createPortal} from 'react-dom';
 import {ArrowLeft,ArrowRight,ArrowUpRight,X} from 'lucide-react';
 
 const Panel=createContext<HTMLElement|null>(null);
+export function useProductPanel(){return useContext(Panel)}
 
 // Move presentation only. The cart command and its submission lock stay mounted.
 export function ProductPanel({children}:{children:ReactNode}){
@@ -33,7 +34,7 @@ export function ProductCard({name,src,eager,children}:{name:string;src:string;ea
     <h3>{name}</h3>
     <dialog className="product-sheet" aria-label={name} ref={dialog} onClose={e=>{if(!e.currentTarget.open)setPanel(null)}}
       onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close()}}
-      onKeyDown={e=>{if(e.key==='ArrowRight')move(1);if(e.key==='ArrowLeft')move(-1)}}>
+      onKeyDown={e=>{if((e.target as Element).closest('select,input'))return;if(e.key==='ArrowRight')move(1);if(e.key==='ArrowLeft')move(-1)}}>
       <div className="product-layout">
         <button className="product-close" type="button" aria-label="Close product" onClick={()=>dialog.current?.close()}><X/></button>
         {panel&&<img src={src} alt="" width="640" height="640"/>}

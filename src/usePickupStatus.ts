@@ -4,7 +4,7 @@ type Cart={receiptId?:string|null;cartVersion?:number};
 type Result='clear'|'unknown'|{pending:boolean;matches:string[]};
 const hash='sha256:3f9ad60e770a6df2bd84c8027f480eac95ee640f5ccc6c2bc6268a339668348c';
 
-async function readStatus(cart:Cart,signal:AbortSignal):Promise<Result>{
+export async function readStatus(cart:Cart,signal:AbortSignal):Promise<Result>{
   const {receiptId:receipt,cartVersion:version}=cart;
   if(!receipt||!version)return 'unknown';
   const response=await fetch('/api/graphql',{method:'POST',credentials:'same-origin',cache:'no-store',

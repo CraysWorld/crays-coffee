@@ -8,13 +8,14 @@ import {renderCoffeeNode} from "../../src/CoffeePageTree";
 import {Menu, Locations} from "../../src/Storefront";
 import {Navigation} from "../../src/Navigation";
 import {CoffeeOrders} from '../../src/CoffeeOrders';
+import {PickupChoice} from '../../src/PickupChoice';
 import {CoffeeCart} from "../../src/Shop";
 import region from "../../src/runtime/region.json";
 import publication from '../../src/runtime/coffee-menu.json';
 import pageData from "../../src/pages.generated.json";
 
 export const dynamic='force-dynamic';
-type Props={searchParams:Promise<{item?:string|string[]}>;params:Promise<{slug?:string[]}>};
+type Props={searchParams:Promise<{item?:string|string[];pickup?:string}>;params:Promise<{slug?:string[]}>};
 const notices:Record<string,string>={
   '/gift-cards':'Gift cards and top-ups are currently unavailable.',
   '/wallet-sign-up':'Wallet registration is currently unavailable.',
@@ -44,8 +45,8 @@ export default async function Page({params,searchParams}:Props){
   const item=route==='/checkout'?(await searchParams).item:undefined;
   if(item!==undefined&&(typeof item!=='string'||!publication.products.some(row=>row.sku==='CRAYS-COFFEE-'+item)))notFound();
   const basket=route==='/cart'||route==='/checkout';
-  const host=signedIn&&(route==='/checkout'||route==='/account/orders')?coffeePickupHost(origin):null;
-  const canReviewPickup=!!host&&(route==='/checkout'||typeof Reflect.get(host,'history')==='function')&&
+  const host=signedIn&&(route==='/menu'||route==='/checkout'||route==='/account/orders')?coffeePickupHost(origin):null;
+  const canReviewPickup=!!host&&(route!=='/account/orders'||typeof Reflect.get(host,'history')==='function')&&
     await import('../../src/runtime/shared-graph')
       .then(graph=>typeof Reflect.get(graph,'withCoffeePickupHost')==='function')
       .catch(()=>false);
@@ -55,7 +56,7 @@ export default async function Page({params,searchParams}:Props){
     const main=home.find(x=>typeof x!=='string'&&x.tag==='main');
     const hero=main&&typeof main!=='string'?main.children.find(x=>typeof x!=='string'&&x.attributes.className==='hero'):null;
     const footer=home.find(x=>typeof x!=='string'&&x.tag==='footer');
-    return <><main className="coffee-catalog">
+    return <><div className="coffee-scroll"><main className="coffee-catalog">
       <header className={pickup?"menu-cover pickup-cover":"menu-cover"}>
         {hero&&typeof hero!=='string'&&hero.children.map((node,i)=>typeof node!=='string'&&
           'className' in node.attributes&&['ticker','ghost-mark'].includes(String(node.attributes.className))?renderCoffeeNode(node,'menu-'+i):null)}
@@ -79,8 +80,8 @@ export default async function Page({params,searchParams}:Props){
             </a>;
           })}</div>
         </section>
-      </CoffeeCart>:pickup?<Locations photos/>:<Menu slug={slug?.[1]}/>}
-    </main>{footer&&renderCoffeeNode(footer,'menu-footer')}<Navigation signedIn={signedIn}/></>;
+      </CoffeeCart>:pickup?<Locations photos/>:<PickupChoice initial={(await searchParams).pickup}><Menu pickupEnabled={canReviewPickup} slug={slug?.[1]}/></PickupChoice>}
+    </main>{footer&&renderCoffeeNode(footer,'menu-footer')}</div><Navigation signedIn={signedIn}/></>;
   }
   const notice=notices[route];
   const content=notice?

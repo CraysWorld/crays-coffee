@@ -1,8 +1,10 @@
 'use client';
-import {ProductPanel} from './ProductCard';
-import {usePickupStatus} from './usePickupStatus';
-import {PickupReview} from './PickupReview';
-import {useCoffeeReview} from './useCoffeeReview';
+import {PlaceChoice,Quantity,usePickupChoice} from './PickupChoice';
+import {reviewPickup} from './coffeePickup';
+import {ProductPanel,useProductPanel} from './ProductCard';
+import {usePickupStatus,readStatus} from './usePickupStatus';
+import {PickupReview,PickupQuote} from './PickupReview';
+import {useCoffeeReview,review} from './useCoffeeReview';
 import {Stock,MemberStock} from './MemberStock';
 import region from './runtime/region.json';
 import {useContext,useEffect,useMemo,useRef,useState} from 'react';
@@ -54,7 +56,7 @@ function message(e:unknown){
 
 // No optimistic lines, saved intents or browser cart. The shared SDK plans,
 // submits once and reads the authoritative order back before confirmation.
-export function AddCoffee({item,until,name,image,low,packaged}:{packaged:boolean;item:Item;until:number;name:string;image:string;low:boolean}){
+export function AddCoffee({pickupEnabled,item,until,name,image,low,packaged}:{pickupEnabled?:boolean;packaged:boolean;item:Item;until:number;name:string;image:string;low:boolean}){
   const stock=useContext(Stock);
   const row=typeof stock==='string'?undefined:stock.get(item.sku);
   const offer=row?.offer;
@@ -63,7 +65,76 @@ export function AddCoffee({item,until,name,image,low,packaged}:{packaged:boolean
   const connected=matched&&
     (offer.stock==='IN_STOCK'||offer.stock==='LOW_STOCK');
   const locked=useRef(false);
-  const [status,setStatus]=useState<'ready'|'saving'|'added'|'unknown'|'failed'|'store'>('ready');
+  const [status,setStatus]=useState<'ready'|'saving'|'added'|'unknown'|'failed'|'store'|'checking'|'sending'|'pending'|'checkout'|'check-order'|'mismatch'>('ready');
+  const panel=useProductPanel();
+  const [quantity,setQuantity]=useState(1);
+  const {place}=usePickupChoice();
+  const direct=!!pickupEnabled&&!!panel;
+  const checkout='/checkout?item='+encodeURIComponent(item.sku.slice('CRAYS-COFFEE-'.length));
+  const [quote,setQuote]=useState<Awaited<ReturnType<typeof reviewPickup>>>();
+  const request=useRef<AbortController|null>(null);
+  const confirming=useRef(false);
+  useEffect(()=>{
+    if(!panel)return;
+    const invalidate=()=>{
+      if(!confirming.current){request.current?.abort();setQuote(undefined)}
+    };
+    document.addEventListener('visibilitychange',invalidate);
+    return ()=>{
+      document.removeEventListener('visibilitychange',invalidate);
+      if(!confirming.current)request.current?.abort();
+    };
+  },[panel]);
+  useEffect(()=>{
+    if(!quote)return;
+    const timer=setTimeout(()=>{if(!confirming.current){request.current?.abort();setQuote(undefined)}},
+      Math.max(0,quote.validUntilMs-Date.now()));
+    return ()=>clearTimeout(timer);
+  },[quote]);
+
+  // Continue the explicit product action only. Opening a URL never creates a draft.
+  async function checkoutOne(cart:Cart){
+    const {nativeOrder:order,receiptId,cartVersion}=cart;
+    const lines=order?.lines.filter(l=>l.pickupStore===region.slug&&l.sku===item.sku)??[];
+    const line=lines[0];
+    if(!direct||!order||!receiptId||!cartVersion||lines.length!==1||line.quantity!==quantity||
+        line.variantReference!==item.variant||line.name!==name||reviewIssue(line,stock)){
+      window.location.assign(checkout);
+      return;
+    }
+    const controller=new AbortController();
+    request.current=controller;
+    setStatus('checking');
+    const timer=setTimeout(()=>controller.abort(),30000);
+    try{
+      if(!panel.closest('dialog')?.open||document.hidden)return;
+      const prior=await readStatus(cart,controller.signal);
+      controller.signal.throwIfAborted();
+      if(prior==='unknown'||(prior!=='clear'&&(prior.pending||prior.matches.includes(item.variant)))){
+        window.location.assign(checkout);
+        return;
+      }
+      const expires=await review({...cart,nativeOrder:{...order,lines}},region.slug,controller.signal);
+      controller.signal.throwIfAborted();
+      if(Date.now()>=Math.min(expires,until))throw Error(changed);
+      const next=await reviewPickup({receiptId,cartVersion,currency:order.currency,lines},region.slug,controller.signal);
+      if(place&&next.pickup.name!==place){setStatus('mismatch');return}
+      if(!controller.signal.aborted)setQuote(next);
+    }catch{controller.abort()}
+    finally{clearTimeout(timer);setStatus(previous=>previous==='mismatch'?previous:'checkout')}
+  }
+  async function confirmOne(){
+    const controller=request.current;
+    if(!controller||controller.signal.aborted||confirming.current||!quote)return;
+    if(Date.now()>=quote.validUntilMs){setQuote(undefined);return}
+    confirming.current=true;
+    setQuote(undefined);
+    setStatus('sending');
+    const timer=setTimeout(()=>controller.abort(),30000);
+    try{await quote.confirm();setStatus('pending')}
+    catch{setStatus('check-order')}
+    finally{clearTimeout(timer)}
+  }
   async function add(quick:boolean){
     if(locked.current||!connected)return;
     locked.current=true;
@@ -78,15 +149,14 @@ export function AddCoffee({item,until,name,image,low,packaged}:{packaged:boolean
         setStatus('store');
         return;
       }
-      const checkout='/checkout?item='+encodeURIComponent(item.sku.slice('CRAYS-COFFEE-'.length));
       // Reuse a saved line on quick checkout. Only Add to cart increments it.
       const existing=cart.nativeOrder?.lines.find(line=>line.variantReference===item.variant);
       if(quick&&existing){
         if(existing.pickupStore!==region.slug||existing.sku!==item.sku)throw Error(changed);
-        window.location.assign(checkout);
+        await checkoutOne(cart);
         return;
       }
-      const updated=await sdk.addCoffeeToSavedMemberCart(cart,{...item,quantity:1,intentId:crypto.randomUUID(),
+      const updated=await sdk.addCoffeeToSavedMemberCart(cart,{...item,quantity,intentId:crypto.randomUUID(),
         signal:AbortSignal.timeout(45000),beforeDispatch:async()=>{
           if(Date.now()>=until)throw Error(changed);
           sent=true;
@@ -94,7 +164,7 @@ export function AddCoffee({item,until,name,image,low,packaged}:{packaged:boolean
       if(quick){
         if(!verifiedCart(updated).nativeOrder?.lines.some(line=>line.pickupStore===region.slug&&
             line.variantReference===item.variant&&line.sku===item.sku))throw Error(changed);
-        window.location.assign(checkout);
+        await checkoutOne(updated);
         return;
       }
       setStatus('added');
@@ -102,21 +172,38 @@ export function AddCoffee({item,until,name,image,low,packaged}:{packaged:boolean
   }
   return <ProductPanel>{controls()}</ProductPanel>;
   function controls(){
+    if(status==='mismatch')return <div role="status"><p>Your preferred pickup could not be confirmed. No order was placed.</p><a href="/cart">Review cart</a></div>;
+    if(status==='checking'||status==='sending')return <p role="status">{status==='checking'?'Checking pickup and total…':'Saving your selection…'}</p>;
+    if(status==='pending'||status==='check-order')return <div role="status">
+      <p>{status==='pending'?'Test order saved. Payment pending. No pickup has been scheduled.':'Check your saved orders before trying again.'}</p>
+      <a href="/account/orders">Check saved orders</a>
+    </div>;
+    if(status==='checkout'){
+      if(connected&&panel&&quote&&!request.current?.signal.aborted)
+        return <PickupQuote quote={quote} money={money} confirm={()=>void confirmOne()}/>;
+      return <div role="status"><p>Review your saved item and current total in checkout.</p><a href={checkout}>Review checkout</a></div>;
+    }
     if(stock==='login')return <a href={'/account?returnTo='+encodeURIComponent('/menu#product-'+item.sku.slice('CRAYS-COFFEE-'.length))}>Sign in to order</a>;
     if(stock==='loading')return <p>Checking availability…</p>;
     if(matched&&offer.stock==='OUT_OF_STOCK')return <p>{packaged?'Sold out':'Currently unavailable'}</p>;
     if(!connected)return <p>Ordering is temporarily unavailable.</p>;
     const limited=low||offer.stock==='LOW_STOCK';
-    return <div className="coffee-add" role="status">
+    return <>
+      {panel&&(status==='ready'||status==='saving')&&<>
+        <Quantity value={quantity} set={setQuantity} disabled={status==='saving'}/>
+        <PlaceChoice disabled={status==='saving'}/>
+        <strong>Subtotal {money(item.unitGrossMinor*quantity)}</strong>
+      </>}
+      <div className="coffee-add" role="status">
       <p>{packaged?(limited?'Low stock':'In stock'):(limited?'Limited availability':'Available for pickup')}</p>
       {status==='ready'||status==='saving'?<div className="coffee-actions">
-        <button type="button" disabled={status==='saving'} onClick={()=>add(true)}>Checkout this item</button>
+        <button type="button" disabled={status==='saving'} onClick={()=>add(true)}>{direct?'Review pickup & total':'Checkout this item'}</button>
         <button className="coffee-cart-add" type="button" disabled={status==='saving'} onClick={()=>add(false)}>
           {status==='saving'?'Adding…':'Add to cart'}</button>
       </div>:<>
         <p>{status==='store'?'Already in your cart for CRAYS Store pickup.':status==='added'?'Added to your cart.':status==='unknown'?uncertain:'This item couldn’t be added. Check your cart and refresh the menu.'}</p>
         {status==='added'?<a href="/checkout">Review order</a>:<a href="/cart">View cart</a>}</>}
-    </div>;
+    </div></>;
   }
 }
 

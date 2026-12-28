@@ -9,7 +9,7 @@ const menu=cache(loadCoffeePublicCommerce);
 
 export {Locations} from './StoreDirectory';
 
-export async function Menu({slug}:{slug?:string}){
+export async function Menu({slug,pickupEnabled}:{slug?:string;pickupEnabled?:boolean}){
   const unavailable=<div className="intro" role="status">
     <p>The menu is temporarily unavailable. Please try again later.</p>
     <a href="/preorder">Pickup locations</a>
@@ -17,5 +17,5 @@ export async function Menu({slug}:{slug?:string}){
   if(slug && slug!==region.slug)return unavailable;
   // The SDK validates the store directory as part of this same request.
   const offer=await menu(region.slug);
-  return publishedMenu(offer)??browseMenu(offer.state!=='not_configured');
+  return publishedMenu(offer,pickupEnabled)??browseMenu(offer.state!=='not_configured');
 }

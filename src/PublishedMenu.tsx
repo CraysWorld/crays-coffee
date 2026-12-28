@@ -2,6 +2,7 @@ import 'server-only';
 import {coffeeCommerceEnabled} from './coffee-auth';
 import type {CoffeePublicCommerceModel} from './runtime/coffee-public-commerce';
 import {MemberStock,ProductDetails} from './MemberStock';
+import {BrowseChoice,PlaceChoice} from './PickupChoice';
 import {AddCoffee} from './Shop';
 import publication from './runtime/coffee-menu.json';
 import region from './runtime/region.json';
@@ -47,27 +48,21 @@ function card(row:Product,eager:boolean,children:React.ReactNode){
 // Sale terms always require a fresh offer for this store.
 export function browseMenu(configured:boolean){
   return <section className="published-menu">
-    <Categories names={categories}/>
+    <PlaceChoice/><Categories names={categories}/>
     {categories.map((category,index)=><section key={category}>
       <div className="category-heading"><h2 id={'category-'+index} tabIndex={-1}>{category}</h2>
-        {index===0&&<div className="browse-state"><p>Online orders are unavailable at this location.</p>
+        {index===0&&<div className="browse-state"><p>Online ordering is unavailable. You can still browse the menu.</p>
           {configured?<a href="/menu">Refresh menu</a>:<a href="/preorder">Pickup locations</a>}</div>}
       </div>
       <div className="items">{publication.products.filter(row=>row.category===category).map((row,i)=>
         <article key={row.sku.slice('CRAYS-COFFEE-'.length)} id={'product-'+row.sku.slice('CRAYS-COFFEE-'.length)} tabIndex={-1}>
-          {card(row,index===0&&i<4,<ProductPanel>
-            <div className="product-offline">
-              <p>Online orders are unavailable at this location.</p>
-              <a href="/preorder">Pickup locations</a>
-              {configured&&<a href="/menu">Refresh menu</a>}
-            </div>
-          </ProductPanel>)}
+          {card(row,index===0&&i<4,<BrowseChoice name={row.name}/>)}
         </article>)}</div>
     </section>)}
   </section>;
 }
 
-export function publishedMenu(offer:CoffeePublicCommerceModel){
+export function publishedMenu(offer:CoffeePublicCommerceModel,pickupEnabled=false){
   const store=offer.selectedStore;
   const until=Date.parse(offer.admissionUntil??'');
   if(offer.state!=='ready'||!(until>Date.now())||!store||store.slug!==region.slug||
@@ -108,7 +103,7 @@ export function publishedMenu(offer:CoffeePublicCommerceModel){
     <p>{store.availabilityMessage}</p>
     {bySku.size<entries.length&&<p role="status">Some items are temporarily unavailable.</p>}
     {!groups.length&&<p role="status">No products are currently available.</p>}
-    {groups.length>1&&<Categories names={groups.map(group=>group.category)}/>}
+    <PlaceChoice/>{groups.length>1&&<Categories names={groups.map(group=>group.category)}/>}
     {groups.map(({category,rows},index)=><section key={category}>
       <h2 id={'category-'+index} tabIndex={-1}>{category}</h2>
       <div className="items">{rows.map(row=>{
@@ -141,7 +136,7 @@ export function publishedMenu(offer:CoffeePublicCommerceModel){
           </details></ProductPanel>
           {v.stockLevel==='OUT_OF_STOCK'?<ProductPanel><p>{packaged?'Sold out':'Unavailable for pickup'}</p></ProductPanel>:
             required?<ProductPanel><p>Required options are unavailable for online pickup.</p></ProductPanel>:
-            <AddCoffee packaged={packaged} name={row.name} image={row.image} low={v.stockLevel==='LOW_STOCK'}
+            <AddCoffee pickupEnabled={pickupEnabled} packaged={packaged} name={row.name} image={row.image} low={v.stockLevel==='LOW_STOCK'}
               item={{sku:v.sku,variant:v.id,unitGrossMinor:v.priceWithTax}} until={until}/>}
           </ProductDetails>)}
         </article>;

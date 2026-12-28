@@ -15,9 +15,9 @@ export function Categories({names}:{names:string[]}){
       setActive(current);
     }
     sync();
-    window.addEventListener('scroll',sync,{passive:true});
+    window.addEventListener('scroll',sync,{capture:true,passive:true});
     window.addEventListener('resize',sync);
-    return ()=>{window.removeEventListener('scroll',sync);window.removeEventListener('resize',sync)};
+    return ()=>{window.removeEventListener('scroll',sync,true);window.removeEventListener('resize',sync)};
   },[names]);
   return <nav className="menu-categories" aria-label="Menu categories" ref={links}>
     {names.map((name,i)=><a key={name} href={'#category-'+i} aria-current={active===i?'location':undefined}>{name}</a>)}
