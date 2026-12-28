@@ -148,7 +148,8 @@ function Basket({checkout,pickupEnabled,store,connected,signedOut,children}:Cart
   const status=usePickupStatus(checkout&&pickupEnabled&&cart?.nativeOrder?.lines.some(l=>l.pickupStore===store)
     &&attempt!=='sending'?cart:null,!!attempt);
   const [acknowledged,setAcknowledged]=useState<typeof choice>();
-  const submission=(typeof status==='string'?status:undefined)??(attempt==='sending'?attempt:attempt?'unknown':undefined);
+  const saved=typeof status==='object'&&status.pending?status.matches:undefined;
+  const submission=(saved?'pending':typeof status==='string'?status:undefined)??(attempt==='sending'?attempt:attempt?'unknown':undefined);
   const [notice,setNotice]=useState('');
   const [busy,setBusy]=useState(false);
   const locked=useRef(false);
@@ -268,8 +269,8 @@ function Basket({checkout,pickupEnabled,store,connected,signedOut,children}:Cart
   const refs=checkout&&orderId===choice?.orderId?choice?.refs:undefined;
   const included=(line:Line)=>!refs||refs.has(line.variantReference??'');
   const selected=items.filter(included);
-  const repeated=typeof status==='object'&&choice!==acknowledged&&
-    selected.some(line=>status.includes(line.variantReference??''));
+  const repeated=typeof status==='object'&&!status.pending&&choice!==acknowledged&&
+    selected.some(line=>status.matches.includes(line.variantReference??''));
   const subtotal=selected.reduce((sum,line)=>sum+line.totalMinorWithTax,0);
   const issues=checkout?items.map(line=>reviewIssue(line,stock)):[];
   const affected=issues.some((issue,i)=>issue&&included(items[i]));
@@ -282,7 +283,7 @@ function Basket({checkout,pickupEnabled,store,connected,signedOut,children}:Cart
   const checking=checkout&&(busy||stock==='loading'||verified==='checking');
   const unavailableOffer=checkout&&typeof stock==='string';
   const reviewReady=!checkout||(!checking&&!unavailableOffer&&!affected&&verified==='ready');
-  const selectable=checkout&&!!orderId&&(items.length>1||selected.length!==items.length);
+  const selectable=checkout&&!submission&&!!orderId&&(items.length>1||selected.length!==items.length);
   const hasItems=!!cart&&!error&&items.length>0;
   const failed=!signedOut&&!!error&&error!==expired;
   const reviewPickup=checkout&&pickupEnabled&&reviewReady&&selected.length>0&&hasItems&&cart?.receiptId&&cart.cartVersion&&cart.nativeOrder;
@@ -290,7 +291,7 @@ function Basket({checkout,pickupEnabled,store,connected,signedOut,children}:Cart
   const login='/account?returnTo='+(checkout?'%2Fcheckout':'%2Fcart');
   return <section className={signedOut?'coffee-basket basket-guest':'coffee-basket'} aria-label="Coffee pickup">
     <div>
-      <h2 ref={orderHeading} tabIndex={-1}>Your order<span>.</span></h2>
+      <h2 ref={orderHeading} tabIndex={-1}>{saved?'Your Coffee cart':'Your order'}<span>.</span></h2>
       {notice&&!error&&<p role="status">{notice}</p>}
       {signedOut?<div className="basket-login"><p>Sign in to see your shared CRAYS cart.</p><a className="order-primary" href={login}>Sign in <ArrowRight/></a></div>:
         error?<p role="status">{busy?'Checking your cart…':error}</p>:!cart?<p role="status">Checking your cart…</p>:
@@ -314,15 +315,17 @@ function Basket({checkout,pickupEnabled,store,connected,signedOut,children}:Cart
             </label>}
             {row?.name===line.name&&/^[a-z0-9-]+\.(avif|png|jpeg|webp|jpg)$/i.test(row.image)&&
               <img src={'/__crays-coffee/products/'+row.image} alt="" width="92" height="92"/>}
-            <div className="line-name"><strong>{line.name}</strong><p>Quantity {line.quantity}</p></div>
-            <div className="coffee-quantity">
+            <div className="line-name"><strong>{saved&&<>{line.quantity} × </>}{line.name}</strong>{!saved&&<p>Quantity {line.quantity}</p>}</div>
+            {saved?<strong className={saved.includes(ref??'')?'coffee-saved':'coffee-later'}>
+              {saved.includes(ref??'')?'In saved order':'In cart'}
+            </strong>:<><div className="coffee-quantity">
               <button disabled={busy||!!submission||line.quantity<=1} aria-label={'Decrease '+line.name} onClick={()=>edit(line,line.quantity-1)}><Minus size={17}/></button>
               <span>{line.quantity}</span>
               <button disabled={busy||!!submission||line.quantity>=100||(checkout&&(!included(line)||!reviewReady||!!issues[i]))} aria-label={'Increase '+line.name} onClick={()=>edit(line,line.quantity+1)}><Plus size={17}/></button>
               <button disabled={busy||!!submission} aria-label={'Remove '+line.name} onClick={()=>edit(line,null)}><Trash2 size={17}/></button>
             </div>
             {!included(line)?<strong className="coffee-later">In cart</strong>:checkout&&!checking&&issues[i]?<strong className="line-issue" role="status">{issues[i]}</strong>:
-              reviewReady&&<strong>{money(line.totalMinorWithTax)}</strong>}
+              reviewReady&&<strong>{money(line.totalMinorWithTax)}</strong>}</>}
           </li>;
         })}</ul></>}
       {!checkout&&retail.length>0&&<section className="store-lines" aria-label="CRAYS Store pickup">
@@ -346,7 +349,10 @@ function Basket({checkout,pickupEnabled,store,connected,signedOut,children}:Cart
         <a href="/preorder">Pickup locations</a></div></div>
       {submission?<div role="status">
         {submission==='checking'?'Checking your order status…':
-         submission==='pending'?'Test order saved. Payment pending. No pickup has been scheduled.':
+         submission==='pending'?<>
+           <p>Test order saved. Payment pending. No pickup has been scheduled.</p>
+           <a className="order-primary" href="/account/orders">Check saved orders</a>
+         </>:
          submission==='unknown'?<>
            <p>We couldn’t verify your order status. Check your orders before trying again.</p>
            <button className="order-primary" type="button" disabled={busy} onClick={recheck}>Check order status</button>
