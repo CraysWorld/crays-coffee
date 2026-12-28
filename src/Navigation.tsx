@@ -4,7 +4,7 @@ import {useEffect, useRef, useState} from 'react';
 import {usePickupChoice} from './PickupChoice';
 import {pickupPath} from './pickupPath';
 import {shop} from './member';
-import {Menu, UserRoundCheck, UserRound, ShoppingBag, X, Coffee, UsersRound, MessagesSquare, Milk, Snowflake} from 'lucide-react';
+import {Menu, UserRoundCheck, UserRound, ShoppingBag, X, Coffee, UsersRound, MessagesSquare, Milk, Images} from 'lucide-react';
 
 export function Navigation({signedIn,product}:{signedIn:boolean;product?:string}){
   const {place}=usePickupChoice();
@@ -108,7 +108,7 @@ const moments=[
   ['After','Work',MessagesSquare],
   ['Friends','& Coffee',UsersRound],
   ['Our','Baristas',Milk],
-  ['Iced','Favorites',Snowflake],
+  ['Poster','Art',Images],
 ] as const;
 
 export function Moments(){
