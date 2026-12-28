@@ -100,12 +100,14 @@ export function MemberStock({connected,store,children}:{
     void refresh();
     const restore=(event:PageTransitionEvent)=>{if(event.persisted)window.location.reload()};
     window.addEventListener('pageshow',restore);
+    window.addEventListener('coffee:refresh-stock',refresh);
     window.addEventListener('focus',refresh);
     document.addEventListener('visibilitychange',refresh);
     return ()=>{
       active=false;
       pending?.abort();
       window.removeEventListener('pageshow',restore);
+      window.removeEventListener('coffee:refresh-stock',refresh);
       window.removeEventListener('focus',refresh);
       document.removeEventListener('visibilitychange',refresh);
     };

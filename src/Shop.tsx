@@ -115,6 +115,7 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
   const stock=useContext(Stock);
   const [cart,setCart]=useState<Cart|null>(null);
   const [error,setError]=useState(connected?'':unavailable);
+  const [notice,setNotice]=useState('');
   const [busy,setBusy]=useState(false);
   const locked=useRef(false);
   const returnedDuringEdit=useRef(false);
@@ -134,7 +135,7 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
       setBusy(true);
       try{
         const data=await readCart(await api());
-        if(active&&!refreshRequested){setCart(data);setError('')}
+        if(active&&!refreshRequested){setCart(data);setError('');setNotice('')}
       }catch(e){
         if(active&&!refreshRequested){setCart(null);setError(message(e))}
       }finally{
@@ -159,6 +160,7 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
     if(busy||locked.current||line.pickupStore!==store||!line.variantReference||!cart?.cartVersion||!cart.receiptId)return;
     locked.current=true;
     returnedDuringEdit.current=false;
+    setNotice('');
     setBusy(true);
     let sent=false;
     try{
@@ -186,7 +188,21 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
         current=latest;
       }
       setCart(current);
-    }catch{setCart(null);setError(sent?uncertain:changed)}
+    }catch(e){
+      // A conflict warrants a fresh read, never a second write.
+      if(e instanceof Error&&'code' in e&&e.code==='CONFLICT'){
+        try{
+          const latest=await readCart(await api());
+          if(latest.store.slug!==cart.store.slug)throw Error(changed);
+          if(checkout)window.dispatchEvent(new Event('coffee:refresh-stock'));
+          setCart(latest);
+          setNotice('Your cart or item availability changed. Review the latest quantities below.');
+          return;
+        }catch{/* Keep the warning if the saved order cannot be verified. */}
+      }
+      setCart(null);
+      setError(sent?uncertain:changed);
+    }
     finally{locked.current=false;setBusy(false)}
   }
   const lines=cart?.nativeOrder?.lines??[];
@@ -202,6 +218,7 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
   return <section className="coffee-basket" aria-label="Coffee pickup">
     <div>
       <h2>Your order<span>.</span></h2>
+      {notice&&!error&&<p role="status">{notice}</p>}
       {signedOut?<p>Sign in to see your shared CRAYS cart.</p>:
         error?<p role="status">{error}</p>:!cart?<p role="status">Checking your cart…</p>:
         !items.length?<p role="status">{lines.length?'No items for CRAYS Coffee pickup.':'Your Coffee cart is empty.'}</p>:
