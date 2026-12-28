@@ -1,4 +1,5 @@
 'use client';
+import {PickupReview} from './PickupReview';
 import {useCoffeeReview} from './useCoffeeReview';
 import {Stock,MemberStock} from './MemberStock';
 import region from './runtime/region.json';
@@ -95,7 +96,7 @@ export function AddCoffee({item,until,name,image,low,packaged}:{packaged:boolean
   </div>;
 }
 
-type CartProps={checkout:boolean;store:string;connected:boolean;signedOut:boolean;children:React.ReactNode};
+type CartProps={checkout:boolean;pickupEnabled?:boolean;store:string;connected:boolean;signedOut:boolean;children:React.ReactNode};
 export function CoffeeCart(props:CartProps){
   const basket=<Basket {...props} connected={props.connected&&!props.signedOut}/>;
   return props.checkout?<MemberStock connected={props.connected&&!props.signedOut} store={region}>{basket}</MemberStock>:basket;
@@ -113,7 +114,7 @@ function reviewIssue(line:Line,stock:React.ContextType<typeof Stock>){
   return null;
 }
 
-function Basket({checkout,store,connected,signedOut,children}:CartProps){
+function Basket({checkout,pickupEnabled,store,connected,signedOut,children}:CartProps){
   const stock=useContext(Stock);
   const [cart,setCart]=useState<Cart|null>(null);
   const [error,setError]=useState(connected?'':unavailable);
@@ -142,6 +143,7 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
       return {orderId:order?.orderId,refs,changed};
     });
   }
+  const [submission,setSubmission]=useState<'sending'|'pending'|'unknown'>();
   const [notice,setNotice]=useState('');
   const [busy,setBusy]=useState(false);
   const locked=useRef(false);
@@ -262,6 +264,7 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
   const selectable=checkout&&!!orderId&&(items.length>1||selected.length!==items.length);
   const hasItems=!!cart&&!error&&items.length>0;
   const failed=!signedOut&&!!error&&error!==expired;
+  const reviewPickup=checkout&&pickupEnabled&&reviewReady&&selected.length>0&&hasItems&&cart?.receiptId&&cart.cartVersion&&cart.nativeOrder;
   const needsItems=!signedOut&&(error===expired||(!error&&!!cart&&!items.length));
   const login='/account?returnTo='+(checkout?'%2Fcheckout':'%2Fcart');
   return <section className={signedOut?'coffee-basket basket-guest':'coffee-basket'} aria-label="Coffee pickup">
@@ -281,7 +284,7 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
           const ref=line.variantReference;
           return <li key={ref}>
             {selectable&&ref&&orderId&&<label className="coffee-select">
-              <input type="checkbox" aria-label={'Include '+line.name+' in checkout'} disabled={busy}
+              <input type="checkbox" aria-label={'Include '+line.name+' in checkout'} disabled={busy||!!submission}
                 checked={included(line)} onChange={event=>{
                   const next=new Map(refs);
                   if(event.target.checked)next.set(ref,line);else next.delete(ref);
@@ -292,10 +295,10 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
               <img src={'/__crays-coffee/products/'+row.image} alt="" width="92" height="92"/>}
             <div className="line-name"><strong>{line.name}</strong><p>Quantity {line.quantity}</p></div>
             <div className="coffee-quantity">
-              <button disabled={busy||line.quantity<=1} aria-label={'Decrease '+line.name} onClick={()=>edit(line,line.quantity-1)}><Minus size={17}/></button>
+              <button disabled={busy||!!submission||line.quantity<=1} aria-label={'Decrease '+line.name} onClick={()=>edit(line,line.quantity-1)}><Minus size={17}/></button>
               <span>{line.quantity}</span>
-              <button disabled={busy||line.quantity>=100||(checkout&&(!included(line)||!reviewReady||!!issues[i]))} aria-label={'Increase '+line.name} onClick={()=>edit(line,line.quantity+1)}><Plus size={17}/></button>
-              <button disabled={busy} aria-label={'Remove '+line.name} onClick={()=>edit(line,null)}><Trash2 size={17}/></button>
+              <button disabled={busy||!!submission||line.quantity>=100||(checkout&&(!included(line)||!reviewReady||!!issues[i]))} aria-label={'Increase '+line.name} onClick={()=>edit(line,line.quantity+1)}><Plus size={17}/></button>
+              <button disabled={busy||!!submission} aria-label={'Remove '+line.name} onClick={()=>edit(line,null)}><Trash2 size={17}/></button>
             </div>
             {!included(line)?<strong className="coffee-later">In cart</strong>:checkout&&!checking&&issues[i]?<strong className="line-issue" role="status">{issues[i]}</strong>:
               reviewReady&&<strong>{money(line.totalMinorWithTax)}</strong>}
@@ -320,7 +323,14 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
       <h3>Order summary</h3>
       <div className="order-info"><MapPin aria-hidden="true"/><div><strong>{region.title}, Malaysia</strong>
         <a href="/preorder">Pickup locations</a></div></div>
-      {hasItems&&<>
+      {submission?<div role="status">
+        {submission==='pending'?'Test order saved. Payment pending. No pickup has been scheduled.':
+         submission==='unknown'?'We couldn’t verify the result. Check your orders before trying again.':'Saving your selection…'}
+      </div>:reviewPickup&&cart?.receiptId&&cart.cartVersion&&cart.nativeOrder?
+        <PickupReview key={JSON.stringify([cart.receiptId,cart.cartVersion,store,selected.map(l=>[l.variantReference,l.quantity,l.totalMinorWithTax])])}
+          store={store} money={money} onCommit={()=>setSubmission('sending')} onOutcome={setSubmission}
+          selection={{receiptId:cart.receiptId,cartVersion:cart.cartVersion,currency:cart.nativeOrder.currency,lines:selected}}/>:
+      hasItems&&<>
         {!selected.length?<p role="status">Select an item to review your order.</p>:
           reviewReady?<p className="coffee-subtotal">Coffee subtotal <strong>{money(subtotal)}</strong></p>:
           checking?<p role="status">Checking prices and availability…</p>:
@@ -336,9 +346,9 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
       </>}
       <div className="order-info"><ReceiptText aria-hidden="true"/><div><strong>{region.seller}</strong>
         <a href="/account/orders">Orders &amp; invoices</a></div></div>
-      {checkout&&failed&&<p className="checkout-status" role="status">Payment is unavailable until we can verify your cart.</p>}
+      {checkout&&!submission&&failed&&<p className="checkout-status" role="status">Payment is unavailable until we can verify your cart.</p>}
       {!signedOut&&(
-        failed?<button type="button" className="order-primary" disabled={busy}
+        failed?<button type="button" className="order-primary" disabled={busy||!!submission}
           onClick={()=>connected?recheck():window.location.reload()}>
           <RefreshCw size={18} aria-hidden="true"/>{busy?'Checking cart…':'Reload cart'}
         </button>:

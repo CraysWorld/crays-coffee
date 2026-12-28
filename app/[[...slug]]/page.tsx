@@ -1,6 +1,6 @@
 import {ArrowLeft,MapPin} from 'lucide-react';
 import {headers} from 'next/headers';
-import {coffeeCommerceEnabled,coffeeOrigin} from '../../src/coffee-auth';
+import {coffeeCommerceEnabled,coffeeOrigin,coffeePickupHost} from '../../src/coffee-auth';
 import {getExactOidcServerSessionRead} from '../../src/runtime/shared-auth';
 import type {Metadata} from "next";
 import {notFound,permanentRedirect} from "next/navigation";
@@ -37,11 +37,14 @@ export default async function Page({params}:Props){
   const {page,route}=resolve(slug);
   if(route==='/locations')permanentRedirect('/preorder');
   // Keep the catalogue accessible if the account service is unavailable.
-  const session=await coffeeOrigin(await headers())
-    .then(origin=>origin?getExactOidcServerSessionRead():null)
-    .catch(()=>null);
+  const origin=await coffeeOrigin(await headers()).catch(()=>null);
+  const session=origin?await getExactOidcServerSessionRead().catch(()=>null):null;
   const signedIn=session?.status==='ready';
   const basket=route==='/cart'||route==='/checkout';
+  const canReviewPickup=route==='/checkout'&&signedIn&&!!coffeePickupHost(origin)&&
+    await import('../../src/runtime/shared-graph')
+      .then(graph=>typeof Reflect.get(graph,'withCoffeePickupHost')==='function')
+      .catch(()=>false);
   if(route==='/menu'||route==='/preorder'||basket){
     const pickup=route==='/preorder';
     const home=pageData['/'].children;
@@ -60,6 +63,7 @@ export default async function Page({params}:Props){
         </div>
       </header>
       {basket?<CoffeeCart checkout={route==='/checkout'} store={region.slug}
+        pickupEnabled={canReviewPickup}
         signedOut={session?.status==='signed_out'} connected={coffeeCommerceEnabled()}>
         <section className="basket-discover" aria-label="From the menu">
           <h3>From the menu</h3>

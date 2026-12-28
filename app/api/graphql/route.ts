@@ -1,5 +1,5 @@
 import type {NextRequest} from 'next/server';
-import {coffeeCommerceEnabled,coffeeOrigin} from '../../../src/coffee-auth';
+import {coffeeCommerceEnabled,coffeeOrigin,coffeePickupHost} from '../../../src/coffee-auth';
 import {getExactOidcServerSessionRead} from '../../../src/runtime/shared-auth';
 
 export const runtime='nodejs';
@@ -24,8 +24,11 @@ export async function POST(request:NextRequest){
     const input=new Request(new URL('/api/graphql',origin),{
       method:'POST',headers:request.headers,signal:request.signal,body:request.body,duplex:'half'
     } as RequestInit);
-    const {coffeeGraph}=await import('../../../src/runtime/shared-graph');
-    const response=await coffeeGraph(input,origin,()=>getExactOidcServerSessionRead(request));
+    const graph=await import('../../../src/runtime/shared-graph');
+    const run=()=>graph.coffeeGraph(input,origin,()=>getExactOidcServerSessionRead(request));
+    const host=coffeePickupHost(origin);
+    const bind=Reflect.get(graph,'withCoffeePickupHost');
+    const response:Response=host&&typeof bind==='function'?await bind(host,run):await run();
     response.headers.set('Cache-Control',headers['Cache-Control']);
     response.headers.set('Vary',headers.Vary);
     return response;

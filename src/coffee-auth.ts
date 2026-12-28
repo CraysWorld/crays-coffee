@@ -36,3 +36,11 @@ export function coffeeCommerceEnabled(){
   return process.env.CRAYS_COFFEE_MEMBER_GRAPHQL_ENABLED==='true' &&
     process.env.CRAYS_GRAPHQL_ENABLED==='true';
 }
+
+// Installed only by the private Coffee preview host alongside the matching SDK.
+// The resolver reconstructs ownership and reads the signed draft for each command.
+export function coffeePickupHost(origin:string|null){
+  if(!coffeeCommerceEnabled()||origin!=='https://crays-coffee.d39pi9lr7xja4d.amplifyapp.com')return null;
+  const resolve=(process as NodeJS.Process & {craysCoffeePickupHost?:(owner:unknown)=>Promise<unknown>}).craysCoffeePickupHost;
+  return typeof resolve==='function'?resolve:null;
+}

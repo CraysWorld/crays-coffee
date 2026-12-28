@@ -584,3 +584,11 @@ body:has(.menu-lightbox[open]){overflow:hidden}
   .basket-guest .order-summary h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .basket-guest .order-info:first-of-type{border:0}
 }
+.order-summary .pickup-review{overflow-wrap:anywhere;line-height:1.4}
+.pickup-review dl{margin:0;border-top:1px solid #ffffff3d;padding-top:12px}
+.pickup-review dl>div{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:4px 0}
+.pickup-review dl>div:last-child{font-size:clamp(20px,1.4vw,25px);font-weight:900;padding-block:12px}
+.pickup-review dd{font-variant-numeric:tabular-nums;margin:0}
+.pickup-review p{margin:4px 0;font-size:16px}
+.pickup-review .order-primary{cursor:pointer;margin-top:16px}
+.pickup-review .order-primary:focus-visible{outline:3px solid white;outline-offset:4px}
