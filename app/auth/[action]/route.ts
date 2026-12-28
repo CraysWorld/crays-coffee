@@ -38,8 +38,8 @@ async function handle(request:NextRequest){
     if(!result.headers.has('location')||result.status>=400||result.headers.has('x-middleware-next'))return unavailable(result);
     if(action==='/auth/callback'&&result.headers.has('location')){
       const target=new URL(result.headers.get('location')!,origin);
-      const path=target.pathname+target.hash;
-      if(target.origin!==origin||target.search||coffeeReturn(path)!==path)return unavailable();
+      const path=target.pathname+target.search+target.hash;
+      if(target.origin!==origin||target.username||target.password||coffeeReturn(path)!==path)return unavailable();
     }
     result.headers.set('Cache-Control',headers['Cache-Control']);
     return result;

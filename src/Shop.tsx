@@ -1,4 +1,5 @@
 'use client';
+import {pickupPath} from './pickupPath';
 import {PlaceChoice,Quantity,usePickupChoice} from './PickupChoice';
 import {reviewPickup} from './coffeePickup';
 import {ProductPanel,useProductPanel} from './ProductCard';
@@ -65,12 +66,12 @@ export function AddCoffee({pickupEnabled,item,until,name,image,low,packaged}:{pi
   const connected=matched&&
     (offer.stock==='IN_STOCK'||offer.stock==='LOW_STOCK');
   const locked=useRef(false);
-  const [status,setStatus]=useState<'ready'|'saving'|'added'|'unknown'|'failed'|'store'|'checking'|'sending'|'pending'|'checkout'|'check-order'|'mismatch'>('ready');
+  const [status,setStatus]=useState<'ready'|'saving'|'added'|'unknown'|'failed'|'store'|'checking'|'sending'|'pending'|'checkout'|'check-order'|'mismatch'|'quantity'>('ready');
   const panel=useProductPanel();
   const [quantity,setQuantity]=useState(1);
   const {place}=usePickupChoice();
   const direct=!!pickupEnabled&&!!panel;
-  const checkout='/checkout?item='+encodeURIComponent(item.sku.slice('CRAYS-COFFEE-'.length));
+  const checkout=pickupPath('/checkout?item='+encodeURIComponent(item.sku.slice('CRAYS-COFFEE-'.length)),place);
   const [quote,setQuote]=useState<Awaited<ReturnType<typeof reviewPickup>>>();
   const request=useRef<AbortController|null>(null);
   const confirming=useRef(false);
@@ -117,10 +118,9 @@ export function AddCoffee({pickupEnabled,item,until,name,image,low,packaged}:{pi
       const expires=await review({...cart,nativeOrder:{...order,lines}},region.slug,controller.signal);
       controller.signal.throwIfAborted();
       if(Date.now()>=Math.min(expires,until))throw Error(changed);
-      const next=await reviewPickup({receiptId,cartVersion,currency:order.currency,lines},region.slug,controller.signal);
-      if(place&&next.pickup.name!==place){setStatus('mismatch');return}
+      const next=await reviewPickup({preferredPickup:place||undefined,receiptId,cartVersion,currency:order.currency,lines},region.slug,controller.signal);
       if(!controller.signal.aborted)setQuote(next);
-    }catch{controller.abort()}
+    }catch{controller.abort();if(place)setStatus('mismatch')}
     finally{clearTimeout(timer);setStatus(previous=>previous==='mismatch'?previous:'checkout')}
   }
   async function confirmOne(){
@@ -153,6 +153,7 @@ export function AddCoffee({pickupEnabled,item,until,name,image,low,packaged}:{pi
       const existing=cart.nativeOrder?.lines.find(line=>line.variantReference===item.variant);
       if(quick&&existing){
         if(existing.pickupStore!==region.slug||existing.sku!==item.sku)throw Error(changed);
+        if(existing.quantity!==quantity){setStatus('quantity');return}
         await checkoutOne(cart);
         return;
       }
@@ -172,7 +173,8 @@ export function AddCoffee({pickupEnabled,item,until,name,image,low,packaged}:{pi
   }
   return <ProductPanel>{controls()}</ProductPanel>;
   function controls(){
-    if(status==='mismatch')return <div role="status"><p>Your preferred pickup could not be confirmed. No order was placed.</p><a href="/cart">Review cart</a></div>;
+    if(status==='quantity')return <div role="status"><p>Your cart has a different quantity. Review it before checkout.</p><a href={pickupPath('/cart',place)}>Review cart</a></div>;
+    if(status==='mismatch')return <div role="status"><p>We couldn’t verify pickup and total. No order was placed.</p><a href={pickupPath('/cart',place)}>Review cart</a></div>;
     if(status==='checking'||status==='sending')return <p role="status">{status==='checking'?'Checking pickup and total…':'Saving your selection…'}</p>;
     if(status==='pending'||status==='check-order')return <div role="status">
       <p>{status==='pending'?'Test order saved. Payment pending. No pickup has been scheduled.':'Check your saved orders before trying again.'}</p>
@@ -183,7 +185,7 @@ export function AddCoffee({pickupEnabled,item,until,name,image,low,packaged}:{pi
         return <PickupQuote quote={quote} money={money} confirm={()=>void confirmOne()}/>;
       return <div role="status"><p>Review your saved item and current total in checkout.</p><a href={checkout}>Review checkout</a></div>;
     }
-    if(stock==='login')return <a href={'/account?returnTo='+encodeURIComponent('/menu#product-'+item.sku.slice('CRAYS-COFFEE-'.length))}>Sign in to order</a>;
+    if(stock==='login')return <a href={'/account?returnTo='+encodeURIComponent(pickupPath('/menu#product-'+item.sku.slice('CRAYS-COFFEE-'.length),place))}>Sign in to order</a>;
     if(stock==='loading')return <p>Checking availability…</p>;
     if(matched&&offer.stock==='OUT_OF_STOCK')return <p>{packaged?'Sold out':'Currently unavailable'}</p>;
     if(!connected)return <p>Ordering is temporarily unavailable.</p>;
@@ -202,7 +204,7 @@ export function AddCoffee({pickupEnabled,item,until,name,image,low,packaged}:{pi
           {status==='saving'?'Adding…':'Add to cart'}</button>
       </div>:<>
         <p>{status==='store'?'Already in your cart for CRAYS Store pickup.':status==='added'?'Added to your cart.':status==='unknown'?uncertain:'This item couldn’t be added. Check your cart and refresh the menu.'}</p>
-        {status==='added'?<a href="/checkout">Review order</a>:<a href="/cart">View cart</a>}</>}
+        {status==='added'?<a href={pickupPath('/checkout',place)}>Review order</a>:<a href={pickupPath('/cart',place)}>View cart</a>}</>}
     </div></>;
   }
 }
@@ -226,6 +228,7 @@ function reviewIssue(line:Line,stock:React.ContextType<typeof Stock>){
 }
 
 function Basket({checkout,product,pickupEnabled,store,connected,signedOut,children}:CartProps){
+  const {place}=usePickupChoice();
   const stock=useContext(Stock);
   const [cart,setCart]=useState<Cart|null>(null);
   const [error,setError]=useState(connected?'':unavailable);
@@ -453,7 +456,7 @@ function Basket({checkout,product,pickupEnabled,store,connected,signedOut,childr
   const failed=!signedOut&&!!error&&error!==expired;
   const reviewPickup=checkout&&pickupEnabled&&reviewReady&&selected.length>0&&hasItems&&cart?.receiptId&&cart.cartVersion&&cart.nativeOrder;
   const needsItems=!signedOut&&(error===expired||(!error&&!!cart&&!items.length));
-  const destination=product?'/checkout?item='+product:checkout?'/checkout':'/cart';
+  const destination=pickupPath(product?'/checkout?item='+product:checkout?'/checkout':'/cart',place);
   const login='/account?returnTo='+encodeURIComponent(destination);
   return <section className={signedOut?'coffee-basket basket-guest':'coffee-basket'} aria-label="Coffee pickup">
     <div>
@@ -509,14 +512,15 @@ function Basket({checkout,product,pickupEnabled,store,connected,signedOut,childr
         </li>)}</ul>
       </section>}
       {lines.length>items.length+(checkout?0:retail.length)&&<p>Other items in your CRAYS cart are unchanged.</p>}
-      {hasItems?<a className="basket-more" href="/menu">Add more items</a>:
+      {hasItems?<a className="basket-more" href={pickupPath('/menu',place)}>Add more items</a>:
         needsItems&&<>
-          {checkout&&<a className="basket-more" href="/menu">Choose items from the menu</a>}
+          {checkout&&<a className="basket-more" href={pickupPath('/menu',place)}>Choose items from the menu</a>}
           {children}
         </>}
     </div>
     <aside className="order-summary">
       <h3>Order summary</h3>
+      {!submission&&!saved&&(hasItems||place)&&<PlaceChoice disabled={!!busy}/>}
       <div className="order-info"><MapPin aria-hidden="true"/><div><strong>{region.title}, Malaysia</strong>
         <a href="/preorder">Pickup locations</a></div></div>
       {submission?<div role="status">
@@ -535,9 +539,9 @@ function Basket({checkout,product,pickupEnabled,store,connected,signedOut,childr
         <button type="button" className="review-another" disabled={busy}
           onClick={()=>setAcknowledged(choice)}>Review a new order</button>
       </div>:reviewPickup&&cart?.receiptId&&cart.cartVersion&&cart.nativeOrder?
-        <PickupReview key={JSON.stringify([cart.receiptId,cart.cartVersion,store,selected.map(l=>[l.variantReference,l.quantity,l.totalMinorWithTax])])}
+        <PickupReview key={JSON.stringify([place,cart.receiptId,cart.cartVersion,store,selected.map(l=>[l.variantReference,l.quantity,l.totalMinorWithTax])])}
           store={store} money={money} onCommit={()=>setSubmission('sending')} onOutcome={setSubmission}
-          selection={{receiptId:cart.receiptId,cartVersion:cart.cartVersion,currency:cart.nativeOrder.currency,lines:selected}}/>:
+          selection={{preferredPickup:place||undefined,receiptId:cart.receiptId,cartVersion:cart.cartVersion,currency:cart.nativeOrder.currency,lines:selected}}/>:
       hasItems&&<>
         {!selected.length?<p role="status">Select an item to review your order.</p>:
           reviewReady?<p className="coffee-subtotal">Coffee subtotal <strong>{money(subtotal)}</strong></p>:
@@ -563,9 +567,9 @@ function Basket({checkout,product,pickupEnabled,store,connected,signedOut,childr
           onClick={()=>connected?recheck():window.location.reload()}>
           <RefreshCw size={18} aria-hidden="true"/>{busy?'Checking cart…':'Reload cart'}
         </button>:
-        hasItems&&!checkout&&!busy?<a className="order-primary" href="/checkout">Review checkout <ArrowRight/></a>:
-        !checkout&&needsItems?<a className="order-primary" href="/menu">View menu <ArrowRight/></a>:null)}
-      {checkout&&<a className="order-back" href="/cart">Back to cart</a>}
+        hasItems&&!checkout&&!busy?<a className="order-primary" href={pickupPath('/checkout',place)}>Review checkout <ArrowRight/></a>:
+        !checkout&&needsItems?<a className="order-primary" href={pickupPath('/menu',place)}>View menu <ArrowRight/></a>:null)}
+      {checkout&&<a className="order-back" href={pickupPath('/cart',place)}>Back to cart</a>}
     </aside>
     {signedOut&&children}
   </section>;

@@ -19,10 +19,10 @@ export default async function AccountPage({searchParams}:{searchParams:Promise<{
   const {returnTo,interrupted}=await searchParams;
   const destination=coffeeReturn(returnTo);
   const logout=interrupted==='logout';
-  const backLabel=destination.startsWith('/checkout?item=')?'Back to checkout':destination.startsWith('/preorder#')?'Back to location':destination.startsWith('/menu#')?'Back to product':({
+  const backLabel=destination.startsWith('/checkout?')?'Back to checkout':destination.startsWith('/preorder#')?'Back to location':destination.includes('#product-')?'Back to product':({
     '/':'Coffee home','/cart':'Back to cart','/checkout':'Back to checkout',
     '/account/orders':'Back to orders','/preorder':'Pickup locations'
-  } as Record<string,string>)[destination]??'Back to menu';
+  } as Record<string,string>)[destination.split('?')[0]]??'Back to menu';
   const login='/auth/login?returnTo='+encodeURIComponent(destination);
   const links={login,signup:login+'&screen_hint=signup',team:'https://member.crays.world/work/auth/login'};
   const retry='/account?returnTo='+encodeURIComponent(destination);

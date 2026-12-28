@@ -1,10 +1,13 @@
 'use client';
 import {usePathname} from 'next/navigation';
 import {useEffect, useRef, useState} from 'react';
+import {usePickupChoice} from './PickupChoice';
+import {pickupPath} from './pickupPath';
 import {shop} from './member';
 import {Menu, UserRoundCheck, UserRound, ShoppingBag, X, Coffee, UsersRound, MessagesSquare, Milk, Snowflake} from 'lucide-react';
 
-export function Navigation({signedIn}:{signedIn:boolean}){
+export function Navigation({signedIn,product}:{signedIn:boolean;product?:string}){
+  const {place}=usePickupChoice();
   const path=usePathname();
   const [fragment,setFragment]=useState('');
   useEffect(()=>{
@@ -17,7 +20,7 @@ export function Navigation({signedIn}:{signedIn:boolean}){
     window.addEventListener('hashchange',sync);
     return ()=>window.removeEventListener('hashchange',sync);
   },[path]);
-  const account=['/menu','/cart','/preorder','/checkout','/account/orders'].includes(path)?'/account?returnTo='+encodeURIComponent(path+fragment):'/account';
+  const account=['/menu','/cart','/preorder','/checkout','/account/orders'].includes(path)?'/account?returnTo='+encodeURIComponent(pickupPath(product?'/checkout?item='+product:path+fragment,place)):'/account';
   const [open,setOpen]=useState(false);
   const nav=useRef<HTMLElement>(null);
   const toggle=useRef<HTMLButtonElement>(null);
@@ -46,8 +49,8 @@ export function Navigation({signedIn}:{signedIn:boolean}){
       <div id="coffee-pages" hidden={!open}>
         <div>
           {path!=="/"&&<a href="/">Home</a>}
-          <a href={shop.menu}>Menu</a><a href="/preorder">Locations</a>
-          <a href={account}>My account</a><a href={shop.cart}>Cart</a>
+          <a href={pickupPath(shop.menu,place)}>Menu</a><a href="/preorder">Locations</a>
+          <a href={account}>My account</a><a href={pickupPath(shop.cart,place)}>Cart</a>
           <a href={shop.orders}>Orders</a>
         </div>
         <div>
@@ -66,16 +69,16 @@ export function Navigation({signedIn}:{signedIn:boolean}){
           </a>)}
         </div>
       </div>
-      {path==="/preorder"?<a href="/">Home</a>:<a href="/menu">Menu</a>}
+      {path==="/preorder"?<a href="/">Home</a>:<a href={pickupPath(shop.menu,place)}>Menu</a>}
       {path==="/"&&<a className="desktop-locations" href="#locations">Locations</a>}
       <a href={account} aria-label={signedIn?"Account, signed in":"Account"}
          title={signedIn?"Signed in to CRAYS":"Account"}>
         {signedIn?<UserRoundCheck size={22} color="#ffe12b"/>:<UserRound size={20}/>}
         <span>{signedIn?"Signed in":"Account"}</span>
       </a>
-      <a href={shop.cart} aria-label="Coffee cart"><ShoppingBag size={20}/></a>
-      {path==="/"&&<a className="desktop-order" href={shop.menu}>Order Now</a>}
-      {path==="/preorder"?<a href="/menu">View menu</a>:<a href="/preorder">Pickup</a>}
+      <a href={pickupPath(shop.cart,place)} aria-label="Coffee cart"><ShoppingBag size={20}/></a>
+      {path==="/"&&<a className="desktop-order" href={pickupPath(shop.menu,place)}>Order Now</a>}
+      {path==="/preorder"?<a href={pickupPath(shop.menu,place)}>View menu</a>:<a href="/preorder">Pickup</a>}
     </nav>;
 }
 

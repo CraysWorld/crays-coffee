@@ -1,6 +1,6 @@
 // Private Coffee preview. Only call review in response to an explicit selection.
 type Item=Readonly<{variantReference?:string;quantity:number;totalMinorWithTax:number;pickupStore?:string}>
-type Selection=Readonly<{receiptId:string;cartVersion:number;currency:string;lines:readonly Item[]}>
+type Selection=Readonly<{preferredPickup?:string;receiptId:string;cartVersion:number;currency:string;lines:readonly Item[]}>
 const hash='sha256:7c6b302b5ccc1684f9475cb8e1ead963d1c6a5e48df10932326bcfb6d93f65d5'
 const positive=(n:number)=>Number.isSafeInteger(n)&&n>0
 function changed():never {throw Error('Review your selection again.')}
@@ -17,14 +17,14 @@ async function command(transport:typeof fetch,input:object,schema:string,signal:
 }
 
 export async function reviewPickup(selection:Selection,store:string,signal:AbortSignal,transport:typeof fetch=fetch){
-  const {receiptId:receipt,cartVersion:version,currency,lines}=structuredClone(selection)
+  const {preferredPickup,receiptId:receipt,cartVersion:version,currency,lines}=structuredClone(selection)
   if(!store||!positive(version)||!receipt||currency!=='USD'||!lines.length||lines.length>33||
      new Set(lines.map(l=>l.variantReference)).size!==lines.length)changed()
   const requested=lines.map(({variantReference:variantId,quantity,totalMinorWithTax,pickupStore})=>{
     if(pickupStore!==store||!variantId||!positive(quantity)||quantity>100||!positive(totalMinorWithTax))changed()
     return {variantId,quantity}
   })
-  const result=await command(transport,{action:'review-coffee-pickup',receipt,version,lines:requested},
+  const result=await command(transport,{action:'review-coffee-pickup',receipt,version,lines:requested,...(preferredPickup?{preferredPickup}:{})},
     'crays.member.coffee-pickup-review.v1',signal)
   const c=result?.confirmation
   const discountMinor=result?.discountMinor
@@ -40,7 +40,7 @@ export async function reviewPickup(selection:Selection,store:string,signal:Abort
   }
   const point=result.pickup
   const validUntilMs:number=result.validUntilMs
-  if(!point||point.country!=='MY'||point.timezone!=='Asia/Kuala_Lumpur'||
+  if(!point||(preferredPickup&&preferredPickup!==point.name)||point.country!=='MY'||point.timezone!=='Asia/Kuala_Lumpur'||
      ![point.name,point.address,point.city,point.postalCode].every(s=>typeof s==='string'&&s.trim()&&s.length<=200)||
      !/^[0-9]{5}$/.test(point.postalCode)||!positive(point.start)||!positive(point.end)||point.end<=point.start||
      !positive(validUntilMs)||validUntilMs<=Date.now()||validUntilMs>point.end)changed()

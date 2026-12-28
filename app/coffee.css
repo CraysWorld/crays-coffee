@@ -667,3 +667,5 @@ body:has(.product-sheet[open]){overflow:hidden}
 .product-sheet .product-layout{max-height:92dvh;overflow:auto;overscroll-behavior:contain}
 .product-sheet .product-close{z-index:5}
 @media(max-width:640px){.published-menu>.place-choice{display:grid;gap:6px}.product-options .coffee-quantity{gap:4px}}
+.order-summary .place-choice{display:grid;gap:8px;margin:18px 0}
+.order-summary .place-choice small{color:white}

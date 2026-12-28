@@ -56,7 +56,7 @@ export default async function Page({params,searchParams}:Props){
     const main=home.find(x=>typeof x!=='string'&&x.tag==='main');
     const hero=main&&typeof main!=='string'?main.children.find(x=>typeof x!=='string'&&x.attributes.className==='hero'):null;
     const footer=home.find(x=>typeof x!=='string'&&x.tag==='footer');
-    return <><div className="coffee-scroll"><main className="coffee-catalog">
+    return <PickupChoice initial={(await searchParams).pickup}><div className="coffee-scroll"><main className="coffee-catalog">
       <header className={pickup?"menu-cover pickup-cover":"menu-cover"}>
         {hero&&typeof hero!=='string'&&hero.children.map((node,i)=>typeof node!=='string'&&
           'className' in node.attributes&&['ticker','ghost-mark'].includes(String(node.attributes.className))?renderCoffeeNode(node,'menu-'+i):null)}
@@ -80,8 +80,8 @@ export default async function Page({params,searchParams}:Props){
             </a>;
           })}</div>
         </section>
-      </CoffeeCart>:pickup?<Locations photos/>:<PickupChoice initial={(await searchParams).pickup}><Menu pickupEnabled={canReviewPickup} slug={slug?.[1]}/></PickupChoice>}
-    </main>{footer&&renderCoffeeNode(footer,'menu-footer')}</div><Navigation signedIn={signedIn}/></>;
+      </CoffeeCart>:pickup?<Locations photos/>:<Menu pickupEnabled={canReviewPickup} slug={slug?.[1]}/>}
+    </main>{footer&&renderCoffeeNode(footer,'menu-footer')}</div><Navigation signedIn={signedIn} product={item}/></PickupChoice>;
   }
   const notice=notices[route];
   const content=notice?

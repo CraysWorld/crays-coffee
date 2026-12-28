@@ -1,4 +1,5 @@
 import 'server-only';
+import {pickupPath} from './pickupPath';
 import region from './runtime/region.json';
 import menu from './runtime/coffee-menu.json';
 import {getAuth0RuntimeConfigState} from './runtime/shared-auth';
@@ -21,12 +22,20 @@ export async function coffeeOrigin(headers:Pick<Headers,'get'>){
     ?origin:null;
 }
 
-// Return to a public card after account access. A fragment grants no pickup or sale.
+// Callback and login share exactly the same finite set of public destinations.
+const shopping=[
+  '/menu','/cart','/checkout',
+  ...menu.products.flatMap(item=>{
+    const slug=item.sku.slice('CRAYS-COFFEE-'.length);
+    return ['/checkout?item='+slug,'/menu#product-'+slug];
+  }),
+];
 const destinations=new Set([
-  '/','/menu','/cart','/preorder','/checkout','/account/orders',
-  ...region.locations.map(place=>'/preorder#'+place.toLowerCase().replaceAll(' ','-')),
-  ...menu.products.map(item=>'/checkout?item='+item.sku.slice('CRAYS-COFFEE-'.length)),
-  ...menu.products.map(item=>'/menu#product-'+item.sku.slice('CRAYS-COFFEE-'.length)),
+  '/','/preorder','/account/orders',...shopping,
+  ...region.locations.flatMap(place=>[
+    '/preorder#'+place.toLowerCase().replaceAll(' ','-'),
+    ...shopping.map(path=>pickupPath(path,place))
+  ])
 ]);
 export function coffeeReturn(value:unknown){
   return typeof value==='string'&&destinations.has(value)?value:'/menu';
