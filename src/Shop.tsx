@@ -3,7 +3,7 @@ import {useCoffeeReview} from './useCoffeeReview';
 import {Stock,MemberStock} from './MemberStock';
 import region from './runtime/region.json';
 import {useContext,useEffect,useMemo,useRef,useState} from 'react';
-import {ArrowRight,MapPin,ReceiptText,Minus,Plus,Trash2} from 'lucide-react';
+import {ArrowRight,RefreshCw,MapPin,ReceiptText,Minus,Plus,Trash2} from 'lucide-react';
 
 type Line={variantReference?:string;name:string;sku:string;pickupStore?:string;quantity:number;totalMinorWithTax:number};
 type Cart={state:string;recovery?:string;currency?:string;lines:readonly unknown[];clubSelection?:unknown;store:{slug:string};cartVersion?:number;receiptId?:string;pendingWrite?:unknown;
@@ -21,6 +21,7 @@ const usd=new Intl.NumberFormat('en',{style:'currency',currency:'USD',currencyDi
 const money=(n:number)=>usd.format(n/100);
 const retailStore='crays-retail-forest-city';
 const unavailable='We can’t load your cart right now. Please try again later.';
+const expired='Your cart has expired. Add an item from the menu to start a new cart.';
 const uncertain='We couldn’t confirm the change. Review your cart before trying again.';
 const changed='Your cart or the offer changed. Refresh to see the latest details.';
 
@@ -36,13 +37,13 @@ async function readCart(sdk:Transport,action:'view'|'add'='view'){
 function verifiedCart(cart:Cart|null){
   if(!cart||cart.pendingWrite)throw Error(unavailable);
   if(cart.state==='empty'&&!cart.nativeOrder)return cart;
-  if(cart.state==='expired')throw Error('Your cart has expired. Add an item from the menu to start a new cart.');
+  if(cart.state==='expired')throw Error(expired);
   if(cart.state!=='ready'||!cart.nativeOrder||cart.nativeOrder.currency!=='USD'||
     !cart.cartVersion||!cart.receiptId)throw Error(changed);
   return cart;
 }
 function message(e:unknown){
-  if(e instanceof Error&&[changed,unavailable,'Your cart has expired. Add an item from the menu to start a new cart.'].includes(e.message))return e.message;
+  if(e instanceof Error&&[changed,unavailable,expired].includes(e.message))return e.message;
   return unavailable;
 }
 
@@ -260,13 +261,15 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
   const reviewReady=!checkout||(!checking&&!unavailableOffer&&!affected&&verified==='ready');
   const selectable=checkout&&!!orderId&&(items.length>1||selected.length!==items.length);
   const hasItems=!!cart&&!error&&items.length>0;
+  const failed=!signedOut&&!!error&&error!==expired;
+  const needsItems=!signedOut&&(error===expired||(!error&&!!cart&&!items.length));
   const login='/account?returnTo='+(checkout?'%2Fcheckout':'%2Fcart');
   return <section className={signedOut?'coffee-basket basket-guest':'coffee-basket'} aria-label="Coffee pickup">
     <div>
       <h2 ref={orderHeading} tabIndex={-1}>Your order<span>.</span></h2>
       {notice&&!error&&<p role="status">{notice}</p>}
       {signedOut?<div className="basket-login"><p>Sign in to see your shared CRAYS cart.</p><a className="order-primary" href={login}>Sign in <ArrowRight/></a></div>:
-        error?<p role="status">{error}</p>:!cart?<p role="status">Checking your cart…</p>:
+        error?<p role="status">{busy?'Checking your cart…':error}</p>:!cart?<p role="status">Checking your cart…</p>:
         !items.length?<p role="status">{lines.length?'No items for CRAYS Coffee pickup.':'Your Coffee cart is empty.'}</p>:
         <>{selectable&&<p role="status" className="coffee-selection">
           <span>{selected.length} of {items.length} selected.</span>
@@ -308,7 +311,10 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
       </section>}
       {lines.length>items.length+(checkout?0:retail.length)&&<p>Other items in your CRAYS cart are unchanged.</p>}
       {hasItems?<a className="basket-more" href="/menu">Add more items</a>:
-        !signedOut&&(error||cart)&&children}
+        needsItems&&<>
+          {checkout&&<a className="basket-more" href="/menu">Choose items from the menu</a>}
+          {children}
+        </>}
     </div>
     <aside className="order-summary">
       <h3>Order summary</h3>
@@ -330,10 +336,14 @@ function Basket({checkout,store,connected,signedOut,children}:CartProps){
       </>}
       <div className="order-info"><ReceiptText aria-hidden="true"/><div><strong>{region.seller}</strong>
         <a href="/account/orders">Orders &amp; invoices</a></div></div>
+      {checkout&&failed&&<p className="checkout-status" role="status">Payment is unavailable until we can verify your cart.</p>}
       {!signedOut&&(
-        error&&connected?<button className="order-primary" onClick={()=>window.location.reload()}>Refresh cart <ArrowRight/></button>:
+        failed?<button type="button" className="order-primary" disabled={busy}
+          onClick={()=>connected?recheck():window.location.reload()}>
+          <RefreshCw size={18} aria-hidden="true"/>{busy?'Checking cart…':'Reload cart'}
+        </button>:
         hasItems&&!checkout&&!busy?<a className="order-primary" href="/checkout">Review checkout <ArrowRight/></a>:
-        !hasItems&&(error||cart)?<a className="order-primary" href="/menu">View menu <ArrowRight/></a>:null)}
+        !checkout&&needsItems?<a className="order-primary" href="/menu">View menu <ArrowRight/></a>:null)}
       {checkout&&<a className="order-back" href="/cart">Back to cart</a>}
     </aside>
     {signedOut&&children}
