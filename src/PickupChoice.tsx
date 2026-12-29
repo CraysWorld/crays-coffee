@@ -63,17 +63,23 @@ export function Quantity({value,set,disabled=false}:{value:number;set:(value:num
   </div>;
 }
 // This is an editable preference, never a cart or a promise of availability.
-export function BrowseChoice({name}:{name:string}){
+const usd=new Intl.NumberFormat('en',{style:'currency',currency:'USD',currencyDisplay:'code'});
+export function BrowseChoice({priceMinor}:{priceMinor:number}){
   const panel=useProductPanel();
   const [quantity,set]=useState(1);
-  const {place}=usePickupChoice();
   if(!panel)return null;
   return <ProductPanel>
+    <strong>{usd.format(priceMinor/100)}</strong>
+    <details className="menu-ingredients">
+      <summary>Ingredients &amp; allergens</summary>
+      <p>Please ask a barista about ingredients and allergens before ordering.</p>
+    </details>
     <Quantity value={quantity} set={set}/>
     <PlaceChoice/>
-    <div className="pickup-note" role="status">
-      <strong>{quantity} × {name}{place?' · '+place:''}</strong>
-      <p>Online ordering is unavailable. No items have been added to your cart.</p>
+    <strong aria-live="polite" aria-atomic="true">Subtotal {usd.format(priceMinor*quantity/100)}</strong>
+    <div className="menu-pickup-state">
+      <p>Online ordering is currently unavailable.</p>
+      <button type="button" disabled>Add to cart</button>
     </div>
   </ProductPanel>;
 }

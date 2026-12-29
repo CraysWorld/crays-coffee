@@ -45,7 +45,7 @@ function card(row:Product,eager:boolean,children:React.ReactNode){
     <><div className="missing-photo">Photo unavailable</div><h3>{row.name}</h3>{children}</>;
 }
 
-// The same server-side Member product master supplies names and media only.
+// Menu prices are checked against the confirmed Forest City price list before packaging.
 // Sale terms always require a fresh offer for this store.
 export function browseMenu(configured:boolean){
   return <section className="published-menu">
@@ -57,7 +57,7 @@ export function browseMenu(configured:boolean){
       </div>
       <div className="items">{publication.products.filter(row=>row.category===category).map((row,i)=>
         <article key={row.sku.slice('CRAYS-COFFEE-'.length)} id={'product-'+row.sku.slice('CRAYS-COFFEE-'.length)} tabIndex={-1}>
-          {card(row,index===0&&i<4,<BrowseChoice name={row.name}/>)}
+          {card(row,index===0&&i<4,<BrowseChoice priceMinor={row.priceMinor}/>)}
         </article>)}</div>
     </section>)}
   </section>;
